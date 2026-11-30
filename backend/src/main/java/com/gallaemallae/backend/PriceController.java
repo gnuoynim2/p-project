@@ -2,26 +2,35 @@ package com.gallaemallae.backend;
 
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 public class PriceController {
 
-    @GetMapping("/api/items/{id}/prices")
-    public List<PricePoint> getPrices(@PathVariable("id") String id) {
-        if (!"cabbage".equals(id)) {
-            throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "품목을 찾을 수 없습니다."
-            );
-        }
+    private final JdbcTemplate jdbcTemplate;
 
-        return List.of(
-            new PricePoint("2026-11-26", 4500),
-            new PricePoint("2026-11-27", 4700)
+    public PriceController(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    @GetMapping("/api/items/{id}/prices")
+    public List<PricePoint> getPrices(@PathVariable("id") long id) {
+        return jdbcTemplate.query(
+            """
+            SELECT price_date, retail_price
+            FROM price_daily
+            WHERE item_id = ?
+              AND retail_price IS NOT NULL
+            ORDER BY price_date
+            """,
+            (row, rowNumber) -> new PricePoint(
+                row.getString("price_date"),
+                row.getInt("retail_price")
+            ),
+            id
         );
     }
 
