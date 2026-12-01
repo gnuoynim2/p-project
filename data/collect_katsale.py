@@ -48,27 +48,101 @@ ORIG_F = ["date", "market", "lcls", "mcls_cd", "mcls", "origin_sido", "unit", "q
 CALLS = 0
 
 
+
 def fetch(day, market, rows, page):
+
     global CALLS
-    params = {"serviceKey": KEY, "returnType": "json", "pageNo": page, "numOfRows": rows,
-              "cond[trd_clcln_ymd::EQ]": day, "cond[whsl_mrkt_cd::EQ]": market}
+
+    # 날짜 형식 검증
+    if date.fromisoformat(day).isoformat() != day:
+        raise ValueError("날짜 형식은 YYYY-MM-DD여야 합니다.")
+
+    params = {
+        "serviceKey": KEY,
+        "returnType": "json",
+        "pageNo": page,
+        "numOfRows": rows,
+        "cond[trd_clcln_ymd::EQ]": day,
+        "cond[whsl_mrkt_cd::EQ]": market
+    }
+
     for attempt in range(4):
+
         try:
-            r = requests.get(URL, params=params, timeout=90)
+
             CALLS += 1
+
+            r = requests.get(
+                URL,
+                params=params,
+                timeout=90
+            )
+
+            # HTTP 응답 검증
+            r.raise_for_status()
+
             js = r.json()
-            body = js["response"]["body"]
-            items = body.get("items") or {}
-            items = items.get("item", []) if isinstance(items, dict) else items
+
+            response = js["response"]
+            header = response["header"]
+
+            # API 정상 응답 코드 검증
+            result_code = str(header["resultCode"])
+
+            if result_code not in ("0", "00"):
+                raise ValueError("API 응답 코드 오류")
+
+            body = response["body"]
+
+            # 전체 거래 건수 검증
+            total = int(body["totalCount"])
+
+            if total < 0:
+                raise ValueError("전체 거래 건수 오류")
+
+            # 요청 페이지와 응답 페이지 비교
+            if int(body["pageNo"]) != page:
+                raise ValueError("페이지 번호 불일치")
+
+            items = body["items"]
+
+            if isinstance(items, dict):
+                items = items["item"]
+
             if isinstance(items, dict):
                 items = [items]
-            return items, int(body.get("totalCount") or 0)
-        except (requests.RequestException, ValueError, KeyError, TypeError) as e:
+
+            if not isinstance(items, list):
+                raise ValueError("거래 데이터 형식 오류")
+
+            if total == 0 and items:
+                raise ValueError("거래 건수 불일치")
+
+            if total > 0 and not items:
+                raise ValueError("거래 데이터 누락")
+
+            if len(items) > rows or len(items) > total:
+                raise ValueError("응답 행 수 오류")
+
+            return items, total
+
+        except (
+            requests.RequestException,
+            ValueError,
+            KeyError,
+            TypeError
+        ) as exc:
+
             if attempt == 3:
-                raise RuntimeError(f"{e} / 응답: {r.text[:200] if 'r' in locals() else ''}")
+
+                raise RuntimeError(
+                    f"KATSALE API 요청 실패: "
+                    f"날짜={day}, 시장={market}, "
+                    f"페이지={page}, "
+                    f"오류={type(exc).__name__}"
+                ) from None
+
             time.sleep(3 * (attempt + 1))
-
-
 def f(x):
     try:
         return float(str(x).replace(",", ""))
