@@ -1,9 +1,9 @@
 -- =====================================================
--- 갈래말래 DB 스키마 V2 (실제 수집 데이터 구조 반영판)
+-- 갈래말래 DB 스키마 V2 (농산물 통합 스키마)
 -- PostgreSQL 16 / DB명: gallae
 -- =====================================================
 
--- 1. 품목 (= 학습 표의 시계열 1개, 183개)
+-- 1. 품목 (= 농산물 가격 시계열 단위)
 CREATE TABLE item (
     id               BIGSERIAL PRIMARY KEY,
     sid              VARCHAR(100) NOT NULL,   -- '품목|품종' (예: 배추|제철, 사과|후지)
@@ -23,7 +23,7 @@ CREATE TABLE item_market_map (
     map_method     VARCHAR(100)               -- 연결 방식 (이름 같음 / 수동 규칙 등)
 );
 
--- 3. 일별 가격 (시계열 단위, 학습 표 기준 약 29.4만 행)
+-- 3. 일별 가격 (농산물 시계열 단위)
 CREATE TABLE price_daily (
     item_id         BIGINT NOT NULL REFERENCES item(id),
     price_date      DATE   NOT NULL,
@@ -33,15 +33,86 @@ CREATE TABLE price_daily (
     PRIMARY KEY (item_id, price_date)
 );
 
--- 4. 도매시장 거래량 (가락시장, 산지별)
-CREATE TABLE trade_volume (
-    item_id      BIGINT      NOT NULL REFERENCES item(id),
-    trade_date   DATE        NOT NULL,
-    origin_sido  VARCHAR(20) NOT NULL,
-    volume_kg    NUMERIC(14,2),
-    amount_won   BIGINT,
-    PRIMARY KEY (item_id, trade_date, origin_sido)
+-- 4. 도매시장 거래량 (가락시장)
+-- 품목별 및 산지별 집계 단위 분리
+
+CREATE TABLE trade_item_daily (
+    item_id       BIGINT NOT NULL REFERENCES item(id),
+    trade_date    DATE NOT NULL,
+    volume_kg     NUMERIC(14,2) NOT NULL,
+    amount_won    BIGINT NOT NULL,
+
+    PRIMARY KEY (item_id, trade_date)
 );
+
+
+-- 2. 중분류별 산지별 일 거래량
+CREATE TABLE trade_origin_daily (
+    market_mcls   VARCHAR(50) NOT NULL,
+    trade_date    DATE NOT NULL,
+    origin_sido   VARCHAR(20) NOT NULL,
+    volume_kg     NUMERIC(14,2) NOT NULL,
+    amount_won    BIGINT NOT NULL,
+
+    PRIMARY KEY (
+        market_mcls,
+        trade_date,
+        origin_sido
+    )
+);
+
+
+-- 3. 날짜 기준 조회용 인덱스
+CREATE INDEX idx_trade_item_daily_date
+    ON trade_item_daily (trade_date);
+
+CREATE INDEX idx_trade_origin_daily_date
+    ON trade_origin_daily (trade_date);
+
+
+-- 4. 산지별 기간 조회용 인덱스
+CREATE INDEX idx_trade_origin_daily_region
+    ON trade_origin_daily (
+        origin_sido,
+        trade_date
+    );
+
+
+-- 5. trade_item_daily 설명
+COMMENT ON TABLE trade_item_daily IS
+    '가락시장 소분류 매핑 기준 시계열별 일 거래량. 매핑 범위가 겹칠 수 있어 시계열 간 단순 합산에 주의';
+
+COMMENT ON COLUMN trade_item_daily.item_id IS
+    'item.id 참조';
+
+COMMENT ON COLUMN trade_item_daily.trade_date IS
+    '거래일';
+
+COMMENT ON COLUMN trade_item_daily.volume_kg IS
+    '일 거래량(kg). 원본 음수 값 허용';
+
+COMMENT ON COLUMN trade_item_daily.amount_won IS
+    '일 거래금액(원). 원본 음수 값 허용';
+
+
+-- 6. trade_origin_daily 설명
+COMMENT ON TABLE trade_origin_daily IS
+    '가락시장 중분류별 산지별 일 거래량. 개별 품종이 아닌 중분류 전체 기준';
+
+COMMENT ON COLUMN trade_origin_daily.market_mcls IS
+    '가락시장 중분류명. item_market_map.market_mcls와 연결';
+
+COMMENT ON COLUMN trade_origin_daily.trade_date IS
+    '거래일';
+
+COMMENT ON COLUMN trade_origin_daily.origin_sido IS
+    '정규화된 국내 산지명 또는 해외 국가명 및 미상';
+
+COMMENT ON COLUMN trade_origin_daily.volume_kg IS
+    '산지별 일 거래량(kg). 원본 음수 값 허용';
+
+COMMENT ON COLUMN trade_origin_daily.amount_won IS
+    '산지별 일 거래금액(원). 원본 음수 값 허용';
 
 -- 5. 기상 관측소 / 일별 날씨
 CREATE TABLE weather_station (
@@ -151,12 +222,12 @@ INSERT INTO weather_station (id, name, sido) VALUES
 -- =====================================================
 
 -- 1. item
-COMMENT ON TABLE  item IS '품목 마스터 (학습 표의 시계열 183개 = 예측 단위)';
+COMMENT ON TABLE  item IS '품목 마스터 (농산물 가격 시계열 = 예측 단위)';
 COMMENT ON COLUMN item.id              IS '품목 PK (내부 ID)';
 COMMENT ON COLUMN item.sid             IS '시계열 이름 "품목|품종" (예: 배추|제철, 사과|후지). 학습 표의 sid와 동일';
 COMMENT ON COLUMN item.item_name       IS '품목명 (배추, 사과 ...)';
 COMMENT ON COLUMN item.series          IS '품종·종류. 계절 품종을 이어붙인 배추·무는 "제철"';
-COMMENT ON COLUMN item.category        IS '부류: 채소류/과일류/축산물/수산물/식량작물/특용작물';
+COMMENT ON COLUMN item.category        IS '부류: 채소류/과일류/식량작물/특용작물';
 COMMENT ON COLUMN item.unit            IS '소매 단위 (1포기, 1kg, 100g 등)';
 COMMENT ON COLUMN item.kamis_item_code IS 'KAMIS 품목코드 (예: 배추 211). 새 데이터 수집·최신화에 사용';
 
@@ -174,14 +245,6 @@ COMMENT ON COLUMN price_daily.price_date      IS '가격 기준일';
 COMMENT ON COLUMN price_daily.retail_price    IS '소매가 (전국 평균, 원). 예측 대상값';
 COMMENT ON COLUMN price_daily.wholesale_price IS '도매가 (도매 단위 그대로, 예: 배추 10kg). 소매가와 단위가 다름. 결측은 NULL';
 COMMENT ON COLUMN price_daily.kind_used       IS '그날 실제로 쓴 KAMIS 품종 (배추·무는 봄/고랭지/가을/월동 중 하나)';
-
--- 4. trade_volume
-COMMENT ON TABLE  trade_volume IS '가락시장 품목·산지별 일 거래량 (정산정보). 산지명은 정규화한 값';
-COMMENT ON COLUMN trade_volume.item_id     IS 'item.id 참조';
-COMMENT ON COLUMN trade_volume.trade_date  IS '거래일';
-COMMENT ON COLUMN trade_volume.origin_sido IS '산지 시·도 또는 국가명 (정규화 후)';
-COMMENT ON COLUMN trade_volume.volume_kg   IS '반입량 (kg)';
-COMMENT ON COLUMN trade_volume.amount_won  IS '거래금액 (원)';
 
 -- 5. weather_station / weather_daily
 COMMENT ON TABLE  weather_station IS '기상청 ASOS 관측소 (주산지 중심 30곳)';
