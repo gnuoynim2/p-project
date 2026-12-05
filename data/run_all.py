@@ -22,8 +22,7 @@ LOCK_PATH = STATE_DIR / "run_all.lock"
 COLLECTORS = [
     ("KAMIS", "update_kamis.py"),
     ("ASOS", "update_asos.py"),
-    ("KATSALE", "update_katsale.py"),
-    ("WIPAN", "update_wipan.py")
+    ("KATSALE", "update_katsale.py")
 ]
 
 setup_logging("run_all.log")

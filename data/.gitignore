@@ -11,10 +11,11 @@ __pycache__/
 # 원본 및 전처리 데이터
 /raw/
 /processed/
-
+/preprocessing/data/
 # 수집 상태 및 로그
 /state/
 /logs/
 
 # 백업 데이터
+
 /backups/

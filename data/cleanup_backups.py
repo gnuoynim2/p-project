@@ -23,7 +23,8 @@ COLLECTORS = [
     "kamis",
     "asos",
     "katsale",
-    "wipan"
+    "wipan",
+    "preprocessing"
 ]
 
 LOG_DIR.mkdir(parents=True, exist_ok=True)
