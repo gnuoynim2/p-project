@@ -1,0 +1,266 @@
+/* 갈래말래 시세 예측 홈
+   흰 종이 바탕, 농산물 상자 인쇄 같은 진녹색 글자, 선택한 것과 예측 범위에만 형광펜 연두. */
+:root {
+  --fh-paper: #ffffff;
+  --fh-ink: #1c4a2e;
+  --fh-muted: #56675b;
+  --fh-rule: #e1e8e2;
+  --fh-line: #d3ddd5;
+  --fh-grid: #e7ede8;
+  --fh-hover: #f3f6f1;
+  --fh-marker: #d9ec5a;
+  --fh-marker-soft: #eef6b5;
+  --fh-band: #e4f28c;
+  --fh-up: #c8232c;
+  --fh-down: #1d56b3;
+  --fh-focus: #1d56b3;
+  --fh-font: 'IBM Plex Sans KR', 'Noto Sans KR', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fh-paper); }
+body {
+  color: var(--fh-ink);
+  font-family: var(--fh-font);
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+p, h1, h2 { margin: 0; }
+
+/* 머리말 */
+.fh-header { border-bottom: 1px solid var(--fh-rule); }
+.fh-header-inner {
+  max-width: 1120px;
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 14px 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.fh-logo {
+  width: 28px;
+  height: 28px;
+  padding: 7px 6px;
+  border-radius: 7px;
+  background: var(--fh-ink);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+}
+.fh-logo i { display: block; width: 4px; border-radius: 1px; background: var(--fh-marker); }
+.fh-logo i:nth-child(1) { height: 5px; }
+.fh-logo i:nth-child(2) { height: 9px; }
+.fh-logo i:nth-child(3) { height: 14px; }
+.fh-brand { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+.fh-service { font-size: 15px; font-weight: 500; color: var(--fh-muted); }
+.fh-asof { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--fh-muted); }
+.fh-demo { padding: 2px 8px; border: 1px solid var(--fh-line); border-radius: 999px; font-size: 12px; }
+
+.fh-main { max-width: 1120px; margin: 0 auto; padding: 40px 32px 64px; }
+
+/* 분류 탭: 품목 위의 한 단계. 형광펜은 품목에만 쓰고, 분류는 밑줄로 표시한다 */
+.fh-categories { margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 0 28px; }
+.fh-category {
+  position: relative;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--fh-muted);
+  cursor: pointer;
+}
+.fh-category:hover { color: var(--fh-ink); }
+.fh-category[aria-pressed='true'] { color: var(--fh-ink); }
+.fh-category[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--fh-ink);
+}
+
+/* 품목 탭: 이름 자체가 버튼이고, 고른 이름에 형광펜을 긋는다 */
+.fh-items { display: flex; flex-wrap: wrap; gap: 12px 56px; }
+.fh-item {
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.fh-item-name {
+  position: relative;
+  display: block;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 52px;
+  letter-spacing: -0.03em;
+  color: var(--fh-muted);
+}
+.fh-item-name > span { position: relative; }
+.fh-item:hover .fh-item-name { color: var(--fh-ink); }
+.fh-item[aria-pressed='true'] .fh-item-name { color: var(--fh-ink); }
+.fh-item[aria-pressed='true'] .fh-item-name::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  bottom: 5px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--fh-marker);
+  transform: skewX(-12deg);
+}
+.fh-item-price { font-size: 15px; font-weight: 500; line-height: 22px; }
+.fh-item-change { font-size: 13px; font-weight: 600; line-height: 18px; }
+
+/* 오름·내림은 색과 ▲▼를 함께 쓴다 */
+.fh-up { color: var(--fh-up); }
+.fh-down { color: var(--fh-down); }
+.fh-flat { color: var(--fh-muted); }
+
+/* 예측 */
+.fh-forecast {
+  margin-top: 44px;
+  padding-top: 32px;
+  border-top: 1px solid var(--fh-rule);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.fh-forecast-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.fh-forecast-title { font-size: 21px; font-weight: 600; line-height: 30px; }
+.fh-periods { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--fh-line); border-radius: 10px; }
+.fh-period {
+  min-width: 76px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.fh-period:hover { background: var(--fh-hover); }
+.fh-period[aria-pressed='true'] { background: var(--fh-marker); font-weight: 700; }
+
+.fh-answer-label { font-size: 17px; font-weight: 500; line-height: 26px; color: var(--fh-muted); }
+.fh-answer-price { margin-top: 4px; font-size: 64px; font-weight: 700; line-height: 72px; letter-spacing: -0.03em; }
+.fh-answer-text { margin-top: 10px; max-width: 42em; font-size: 17px; line-height: 28px; }
+.fh-answer-change { font-weight: 600; }
+
+/* 그래프 */
+.fh-chart { display: block; width: 100%; height: auto; overflow: visible; cursor: crosshair; }
+.fh-chart text { font-family: var(--fh-font); }
+.fh-grid { fill: none; stroke: var(--fh-grid); stroke-width: 1; }
+.fh-tick { fill: var(--fh-muted); font-size: 12px; text-anchor: end; dominant-baseline: middle; }
+.fh-xlabel { fill: var(--fh-muted); font-size: 12px; }
+.fh-band { fill: var(--fh-band); }
+.fh-today { stroke: #8a9a8f; stroke-width: 1; stroke-dasharray: 2 4; }
+.fh-actual { fill: none; stroke: var(--fh-ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.fh-predicted { fill: none; stroke: var(--fh-ink); stroke-width: 2; stroke-dasharray: 6 5; stroke-linejoin: round; }
+.fh-zone { fill: var(--fh-muted); font-size: 13px; font-weight: 500; }
+.fh-zone-future { fill: var(--fh-ink); font-weight: 600; }
+.fh-dot-base { fill: var(--fh-paper); stroke: var(--fh-ink); stroke-width: 2; }
+.fh-dot { fill: var(--fh-ink); stroke: var(--fh-paper); stroke-width: 2; }
+.fh-tag { fill: var(--fh-ink); }
+.fh-tag-text { fill: var(--fh-paper); font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.fh-cross { stroke: var(--fh-muted); stroke-width: 1; }
+.fh-tip { fill: var(--fh-paper); stroke: var(--fh-line); stroke-width: 1; }
+.fh-tip-title, .fh-tip-note { fill: var(--fh-muted); font-size: 12px; }
+.fh-tip-price { fill: var(--fh-ink); font-size: 16px; font-weight: 700; }
+
+/* 날짜별 예측 칸 */
+.fh-strip {
+  padding-top: 14px;
+  border-top: 1px solid var(--fh-rule);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 6px;
+}
+.fh-day {
+  min-width: 0;
+  margin: 0;
+  padding: 14px 14px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fh-day:hover { background: var(--fh-hover); }
+.fh-day[aria-pressed='true'] { background: var(--fh-marker-soft); }
+.fh-day-rel { font-size: 13px; line-height: 18px; color: var(--fh-muted); }
+.fh-day-date { font-size: 15px; font-weight: 600; line-height: 22px; }
+.fh-day-price { margin-top: 8px; font-size: 22px; font-weight: 700; line-height: 30px; letter-spacing: -0.02em; }
+.fh-day-change { font-size: 13px; font-weight: 600; line-height: 18px; }
+
+.fh-notes {
+  max-width: 46em;
+  margin-top: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--fh-muted);
+}
+
+.fh-category:focus-visible,
+.fh-item:focus-visible,
+.fh-period:focus-visible,
+.fh-day:focus-visible,
+.fh-retry:focus-visible { outline: 3px solid var(--fh-focus); outline-offset: 3px; }
+
+/* 불러오는 중, 불러오지 못함 */
+.fh-status {
+  max-width: 640px;
+  margin: 120px auto;
+  padding: 0 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.fh-status h1 { font-size: 21px; font-weight: 700; }
+.fh-status p { font-size: 16px; line-height: 26px; color: var(--fh-muted); }
+.fh-retry {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--fh-line);
+  border-radius: 8px;
+  background: var(--fh-paper);
+  font-weight: 600;
+  cursor: pointer;
+}
+.fh-retry:hover { background: var(--fh-hover); }
+
+/* 좁은 창에서도 깨지지 않을 만큼만 줄인다 (모바일 화면은 아직 따로 설계하지 않음) */
+@media (max-width: 720px) {
+  .fh-header-inner, .fh-main { padding-left: 20px; padding-right: 20px; }
+  .fh-asof { margin-left: 0; }
+  .fh-items { gap: 12px 28px; }
+  .fh-item-name { font-size: 32px; line-height: 40px; }
+  .fh-item[aria-pressed='true'] .fh-item-name::before { bottom: 4px; height: 16px; }
+  .fh-answer-price { font-size: 44px; line-height: 50px; }
+}
