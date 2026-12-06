@@ -1,5 +1,12 @@
 """
-aT 전국 공영도매시장 정산정보 수집기 (v0.1) - 도매시장 거래량(반입량)
+aT 전국 공영도매시장 정산정보 수집기 (v0.2) - 도매시장 거래량(반입량)
+
+v0.2 추가: 2016~2017년처럼 '앞쪽 빈 기간'을 확인하고 따로 받아서 합치기
+  python collect_katsale.py probe-early                         # 2016-01 ~ 2018-01 달마다 자료가 있는지 확인 (최대 약 170회 호출)
+  python collect_katsale.py collect --start 2016-01-01 --end 2017-12-31 --tag m0
+                                                                # 결과: katsale_items_m0.csv / katsale_origin_m0.csv / katsale_done_m0.txt
+  python collect_katsale.py merge                               # m0 ~ m5 를 모두 합쳐 katsale_items.csv, katsale_origin.csv 다시 만듦
+  → 그다음 preprocess.py, build_dataset.py 다시 실행
 
 진단 결과: 요청주소 .../katSale/trades, 가락시장 = 110001(서울가락), 하루 약 5천 행,
 2019년은 있고 2016년은 없음, 한 페이지 1,000행. 물량은 unit_tot_qty(unit_nm 단위의 총량).
@@ -110,6 +117,36 @@ def cmd_probe(a):
     print(f"  → 대략 {hi} 무렵부터 있어요. collect --start {hi.replace(day=1)} 로 받으면 됩니다 (호출 {CALLS}회 사용)")
 
 
+def cmd_probe_early(a):
+    """2016-01 ~ 2018-01, 달마다 1일부터 최대 7일을 봐서 자료가 있는 달을 찾는다."""
+    print("[2016-01 ~ 2018-01 달마다 자료가 있는지] (휴장일 대비 달마다 최대 7일 확인)")
+    found = []
+    d = date(2016, 1, 1)
+    while d <= date(2018, 1, 1):
+        hit = None
+        for i in range(7):
+            day = d + timedelta(days=i)
+            try:
+                _, total = fetch(day.isoformat(), a.market, 1, 1)
+            except Exception as e:
+                print(f"  {day}: 호출 실패 {e}")
+                total = 0
+            if total:
+                hit = (day, total)
+                break
+        print(f"  {d:%Y-%m}: " + (f"있음 ({hit[0]} 하루 {hit[1]:,}행)" if hit else "없음"))
+        if hit:
+            found.append(d)
+        d = (d.replace(day=28) + timedelta(days=4)).replace(day=1)
+    print(f"\n호출 {CALLS}회 사용")
+    early = [m for m in found if m < date(2018, 1, 1)]
+    if early:
+        print(f"→ {early[0]:%Y-%m} 부터 자료가 있어요. 아래처럼 받으세요:")
+        print(f"   python collect_katsale.py collect --start {early[0]} --end 2017-12-31 --tag m0")
+    else:
+        print("→ 2016~2017년은 이 API에 자료가 없어요. 더 받을 것이 없습니다 (지금 2018년부터가 전부).")
+
+
 def split(days, member, of):
     """날짜 목록을 of 등분해서 member 번째(1부터) 묶음을 돌려준다. 앞 묶음부터 하루씩 더 가짐."""
     size, extra = divmod(len(days), of)
@@ -122,7 +159,11 @@ def cmd_collect(a):
     global ITEMS, ORIGIN, DONE
     start, end = date.fromisoformat(a.start), date.fromisoformat(a.end)
     days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
-    if a.member:
+    if a.tag:
+        ITEMS, ORIGIN, DONE = (DATA / f"katsale_items_{a.tag}.csv", DATA / f"katsale_origin_{a.tag}.csv",
+                               DATA / f"katsale_done_{a.tag}.txt")
+        print(f"[{a.tag}] {days[0]} ~ {days[-1]} ({len(days)}일) → {ITEMS.name}")
+    elif a.member:
         if not 1 <= a.member <= a.of:
             sys.exit(f"--member 는 1~{a.of} 사이여야 해요.")
         days = split(days, a.member, a.of)
@@ -231,13 +272,16 @@ def main():
     c.add_argument("--max-calls", type=int, default=9800)
     c.add_argument("--member", type=int, help="담당 번호 (1~5)")
     c.add_argument("--of", type=int, default=5, help="나눠 받는 인원 수")
+    c.add_argument("--tag", help="결과 파일 이름에 붙일 표시 (예: m0 → katsale_items_m0.csv). merge 가 m* 를 모두 합침")
+    pe = sub.add_parser("probe-early", help="2016~2017년 자료가 있는지 달마다 확인")
+    pe.add_argument("--market", default="110001")
     sub.add_parser("merge", help="담당별 파일 합치기")
     a = ap.parse_args()
     if a.cmd == "merge":
         return cmd_merge(a)
     if not KEY:
         sys.exit(".env 에 DATA_GO_KR_KEY 를 넣어 주세요.")
-    {"probe": cmd_probe, "collect": cmd_collect}[a.cmd](a)
+    {"probe": cmd_probe, "collect": cmd_collect, "probe-early": cmd_probe_early}[a.cmd](a)
 
 
 if __name__ == "__main__":
