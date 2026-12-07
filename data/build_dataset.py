@@ -1,11 +1,24 @@
 """
-학습 표 만들기 (v0.4): 전처리된 표(data/clean/) → 학습 표
+학습 표 만들기 (version_4): 전처리된 표(data/clean/) → 학습 표
 
   python build_dataset.py                       # 기본: 농산물 도매가 정답 → data/train_wholesale.csv.gz
   python build_dataset.py --target retail       # (예전 방식) 소매가 정답 → data/train_retail.csv.gz
   python build_dataset.py --wipan-lag 35        # 위판 자료를 35일 늦게 안다고 가정 (수산 모델 때 사용)
 
-v0.4 바뀐 점
+version_4 바뀐 점 (단기 신호 특징 7개 추가 — 최근 며칠의 움직임)
+  - 도매가 자체  ret1(어제 대비), ret3(3일 전 대비), ma7_gap(7일 평균과의 차이), vol7(7일 변동성)
+  - 가락시장     q3_gap(최근 3일 반입량 ÷ 28일 평균 하루 반입량 − 1)
+                 kprice3_gap28(최근 3일 정산 단가 ÷ 28일 정산 단가 − 1), kprice3_ret3(최근 3일 단가 ÷ 그 전 3일 단가 − 1)
+  - 모두 비율·변화율이라 품목마다 다른 가격 크기와 무관. 기존 특징은 그대로 → 학습 표 75열 → 82열
+  - train_model.py 의 USE_SHORT = False 로 두면 이 7개를 빼고 학습 (= version_3 과 같은 특징)
+
+version_2 바뀐 점 (배추·무 같은 '제철' 시계열의 품종 전환 처리)
+  - 과거 가격 특징(변화율·이동평균·변동성)은 품종이 바뀐 날의 '새 ÷ 옛 품종' 가격 비율로 과거 수준을 맞춰 계산
+    → 품종이 바뀌어서 생기는 가짜 급등락을 특징에서 제거 (clean/season_switch.csv 사용)
+  - 오늘과 h일 뒤의 품종이 다르면 그 정답은 비움 → 품종 전환을 건너뛰는 예측은 학습·평가에서 제외
+  - 화면·DB의 가격(price)은 실제 가격 그대로
+
+version_1 내용 (이전 소매가 기준 버전에서 바뀐 점)
   - 정답 = KAMIS 도매가 (kg당으로 환산, 단위가 kg이 아닌 6개 품목은 원래 단위). 농산물(채소·과일·식량·특용)만.
   - 소매가는 특징으로만 사용 (o_ = 반대쪽 시장 가격: 1·4주 변화율, 소매/도매 비율의 변화)
   - 가락시장 정산 단가(kprice7)와 도매가의 비율 특징 추가 (kp_ratio, kp_ratio_chg28)
@@ -73,7 +86,7 @@ CHUSEOK = ["2016-09-15", "2017-10-04", "2018-09-24", "2019-09-13", "2020-10-01",
 HORIZONS = [1, 2, 3, 4, 5, 6, 7, 14, 21, 28]
 GROUP = {"채소류": "농산", "과일류": "농산", "식량작물": "농산", "특용작물": "농산", "축산물": "축산", "수산물": "수산"}
 
-# ── v0.2: 수산·축산 추가 자료 대응표 ─────────────────────────────────────
+# ── 수산·축산 추가 자료 대응표 ─────────────────────────────────────
 # KAMIS 수산 품목 → 위판 품종(수산물표준코드명). 상태(활어·선어·냉동…)는 모두 합침
 WIPAN_ITEMS = {
     "갈치": ["갈치류"], "고등어": ["고등어"], "고등어필렛": ["고등어"], "조기": ["참조기"],
@@ -232,7 +245,7 @@ def calendar(idx):
     return c
 
 
-# ── 5. v0.2 추가 자료 ──────────────────────────────────────────────────
+# ── 5. 수산·축산 추가 자료 ──────────────────────────────────────────────────
 def load_extras():
     ext = {}
     p = CLEAN / "wipan_daily.csv"
@@ -398,6 +411,14 @@ def build(wipan_lag=0, target="wholesale"):
     ext = load_extras()
     pairs = make_pairs(tgt)
     pser = {sid: g[g["price"] > 0].set_index("date")["price"].sort_index() for sid, g in tgt.groupby("sid")}   # 가격 0(미조사)은 짝 계산에서 제외
+    sw_path = CLEAN / "season_switch.csv"
+    switches = pd.read_csv(sw_path, parse_dates=["switch_date"]) if sw_path.exists() else pd.DataFrame()
+    if len(switches):
+        switches = switches[switches["market"] == ("도매" if target == "wholesale" else "소매")]
+        print(f"    제철 품종 전환 {len(switches)}번 반영 ({', '.join(sorted(switches['sid'].unique()))})")
+    else:
+        print("    clean/season_switch.csv 없음 → 품종 전환 처리 생략 (preprocess.py 를 version_2 로 다시 실행하세요)")
+    n_masked = 0
     wp_cache, ext_rows = {}, []
 
     print("5/6 시계열별 특징 만들기")
@@ -413,13 +434,23 @@ def build(wipan_lag=0, target="wholesale"):
         f["kind_used"] = g.set_index("date")["kind_used"]
         f["price_unit"] = g["price_unit"].iat[0]
         f["price"] = s
+        # 품종 전환 보정: 전환일 이전 가격에 '새 ÷ 옛' 비율을 곱해 같은 품종 수준으로 맞춘 가격 (특징 계산 전용)
+        sw = switches[switches["sid"] == sid].dropna(subset=["ratio"]) if len(switches) else switches
+        s_adj = s.copy()
+        for _, r in sw.iterrows():
+            s_adj[s_adj.index < r["switch_date"]] *= r["ratio"]
         for lag in (1, 7, 14, 28, 91, 364):
-            f[f"p_lag{lag}"] = asof(s, idx, lag)
+            f[f"p_lag{lag}"] = asof(s_adj, idx, lag)
         for lag in (7, 28):
-            f[f"ret{lag}"] = f["price"] / f[f"p_lag{lag}"] - 1
-        f["yoy"] = f["price"] / f["p_lag364"] - 1
-        f["ma28_gap"] = f["price"] / s.rolling("28D").mean().reindex(idx) - 1
-        f["vol28"] = s.pct_change().rolling("28D").std().reindex(idx)
+            f[f"ret{lag}"] = s_adj / f[f"p_lag{lag}"] - 1
+        f["yoy"] = s_adj / f["p_lag364"] - 1
+        f["ma28_gap"] = s_adj / s_adj.rolling("28D").mean().reindex(idx) - 1
+        f["vol28"] = s_adj.pct_change().rolling("28D").std().reindex(idx)
+        # version_4: 단기 신호 (최근 며칠의 움직임)
+        f["ret1"] = s_adj / asof(s_adj, idx, 1) - 1                  # 직전 조사일(최대 7일 전) 대비
+        f["ret3"] = s_adj / asof(s_adj, idx, 3) - 1
+        f["ma7_gap"] = s_adj / s_adj.rolling("7D").mean().reindex(idx) - 1
+        f["vol7"] = s_adj.pct_change().rolling("7D").std().reindex(idx)
 
         # 반대쪽 시장 가격 (정답이 도매면 소매, 소매면 도매) — 같은 품목·품종, 없으면 품목 평균
         oc = aux[aux["item_name"] == item]
@@ -446,11 +477,19 @@ def build(wipan_lag=0, target="wholesale"):
             imp = x[x["scls"].str.contains("수입")].groupby("date")["qty"].sum().reindex(dq.index, fill_value=0)
             q7, q28 = dq["qty"].rolling(7).sum(), dq["qty"].rolling(28).sum()
             a7 = dq["amount"].rolling(7).sum()
+            q3, a3, a28 = dq["qty"].rolling(3).sum(), dq["amount"].rolling(3).sum(), dq["amount"].rolling(28).sum()
+            q3 = q3.where(q3 >= 0)                       # 정정 거래로 합계가 음수가 되는 날은 빈칸
+            kprice3 = (a3 / q3).where((q3 > 0) & (a3 > 0))
+            kprice28 = (a28 / q28).where((q28 > 0) & (a28 > 0))
             feat = pd.DataFrame({"q7": q7, "q28": q28, "q7_chg": q7 / q7.shift(7) - 1,
                                  "q28_yoy": q28 / q28.shift(364) - 1, "kprice7": a7 / q7,
                                  "import_share28": imp.rolling(28).sum() / q28})
             feat["kprice7_ret28"] = feat["kprice7"] / feat["kprice7"].shift(28) - 1
             feat["kprice7_ret7"] = feat["kprice7"] / feat["kprice7"].shift(7) - 1
+            # version_4: 가락시장 단기 신호 (최근 3일)
+            feat["q3_gap"] = ((q3 / 3) / (q28 / 28)).where(q28 > 0) - 1  # 최근 3일 반입량이 평소보다 많은지
+            feat["kprice3_gap28"] = kprice3 / kprice28 - 1              # 최근 3일 단가가 28일 단가보다 높은지
+            feat["kprice3_ret3"] = kprice3 / kprice3.shift(3) - 1       # 최근 3일 단가 ÷ 그 전 3일 단가
             feat = feat.replace([np.inf, -np.inf], np.nan)
             zero = (q7.reindex(idx).dropna() == 0).mean()
             if zero > 0.5:        # 가락시장 거래가 거의 없는 품목(녹두·호두 등)은 물량 특징을 쓰지 않음
@@ -476,7 +515,7 @@ def build(wipan_lag=0, target="wholesale"):
                             v = wg_idx.loc[grp][c].reindex(idx)
                             acc = acc + sh28[grp].fillna(0) * v.fillna(0)
                     f[f"ow_{c}"] = acc.where(sh28.notna().any(axis=1))
-        # ── v0.2 추가 특징 ──
+        # ── 수산·축산·국산/수입 추가 특징 ──
         used = []
         if cat == "수산물" and "wipan" in ext and item in WIPAN_ITEMS:
             key = tuple(WIPAN_ITEMS[item])
@@ -514,8 +553,14 @@ def build(wipan_lag=0, target="wholesale"):
         # 전국 평균 날씨 (모든 품목)
         f = f.join(w_nat[["t7", "rain28", "sun28", "frost28", "heat28", "t7_anom", "rain28_anom"]].add_prefix("nat_").reindex(idx))
         f = f.join(calendar(idx))
+        kinds = g.set_index("date")["kind_used"]
         for h in HORIZONS:
             f[f"y{h}"] = ahead(s, idx, h)
+            if len(sw):                               # 오늘과 h일 뒤 품종이 다르면 정답 비움
+                kh = kinds.reindex(idx + pd.Timedelta(days=h)).to_numpy()
+                cross = pd.notna(kh) & (kh != kinds.reindex(idx).to_numpy())
+                n_masked += int((cross & pd.notna(f[f"y{h}"].to_numpy())).sum())
+                f.loc[cross, f"y{h}"] = np.nan
         out.append(f.reset_index().rename(columns={"index": "date"}))
 
     mp.to_csv(DATA / "item_map_used.csv", index=False, encoding="utf-8-sig")
@@ -535,6 +580,7 @@ def build(wipan_lag=0, target="wholesale"):
     print(f"    train_{tag}.csv.gz: {len(t):,}행 × {t.shape[1]}열, 시계열 {t['sid'].nunique()}개")
     for h in (1, 7, 14, 28):
         print(f"    정답 y{h} 있는 행 {t[f'y{h}'].notna().sum():,}개")
+    print(f"    품종 전환을 건너뛰어 비운 정답 {n_masked:,}개 (모든 기간 합)")
     print(f"    정산정보 물량이 붙은 시계열 {int(sl['has_katsale'].sum()) if 'q7' in t else 0}개")
     for label, pre in (("위판", "wp_q7_chg"), ("수온", "sst_south_a28"), ("도축", "sl_28_chg"), ("전염병", "dz_ai_28"), ("국산/수입 짝", "pair_ratio")):
         n = t.loc[t[pre].notna(), "sid"].nunique() if pre in t else 0
@@ -543,7 +589,7 @@ def build(wipan_lag=0, target="wholesale"):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="학습 표 만들기 v0.4")
+    ap = argparse.ArgumentParser(description="학습 표 만들기 version_4")
     ap.add_argument("--target", choices=["wholesale", "retail"], default="wholesale", help="정답: 도매가(농산물, 기본) / 소매가")
     ap.add_argument("--wipan-lag", type=int, default=0, help="위판 자료를 며칠 늦게 안다고 가정할지 (기본 0)")
     a = ap.parse_args()
