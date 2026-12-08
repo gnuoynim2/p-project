@@ -120,6 +120,7 @@ def check_environment(logger):
                 "trade_origin_daily",
                 "prediction",
                 "model_score",
+                "model_score_summary",
                 "forecast_factor",
                 "watchlist",
                 "menu",

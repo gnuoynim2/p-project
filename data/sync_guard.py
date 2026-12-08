@@ -25,7 +25,7 @@ ALLOWED_TABLES = {
     ),
     "trade_origin_daily": (
         "staging_trade_origin",
-        ("market_mcls", "trade_date", "origin_sido")
+        ("lcls", "market_mcls", "trade_date", "origin_sido")
     )
 }
 

@@ -22,6 +22,7 @@ CATEGORIES = [
 ]
 
 DB_COLUMNS = [
+    "lcls",
     "market_mcls",
     "trade_date",
     "origin_sido",
@@ -172,15 +173,33 @@ def prepare_data(targets):
             "kg 이외의 거래 단위 발견"
         )
 
-    # 중분류 이름 충돌 검증
+    # 대분류별 중분류 구성 확인
     classes = df[
         ["lcls", "mcls_cd", "mcls"]
     ].drop_duplicates()
 
-    if classes.groupby("mcls").size().gt(1).any():
-        raise ValueError(
-            "중분류 이름 충돌 발견"
-        )
+    cross_classes = (
+        classes.groupby("mcls")["lcls"]
+        .nunique()
+    )
+
+    multiple_codes = (
+        classes.groupby(["lcls", "mcls"])["mcls_cd"]
+        .nunique()
+    )
+
+    print(
+        "[ORIGIN] 대분류가 다른 동명 품목: "
+        f"{cross_classes.gt(1).sum()}개"
+    )
+
+    print(
+        "[ORIGIN] 동일 분류 내 복수 코드 품목: "
+        f"{multiple_codes.gt(1).sum()}개"
+    )
+
+    # 대분류가 다르면 별도 집계
+    # 동일 대분류와 중분류명은 코드가 달라도 합산
 
     # 원본 복합키 중복 검증
     keys = [
@@ -254,7 +273,7 @@ def prepare_data(targets):
     # 산지명 정규화 이후 동일 키 합산
     result = (
         df.groupby(
-            ["mcls", "date", "origin_sido"],
+            ["lcls", "mcls", "date", "origin_sido"],
             as_index=False
         )[["qty", "amount"]]
         .sum()
@@ -283,6 +302,11 @@ def prepare_data(targets):
     })
 
     # PostgreSQL 문자열 길이 검증
+    if result["lcls"].str.len().gt(30).any():
+        raise ValueError(
+            "대분류명 길이 초과"
+        )
+
     if result["market_mcls"].str.len().gt(50).any():
         raise ValueError(
             "중분류명 길이 초과"
@@ -361,6 +385,7 @@ def prepare_data(targets):
 
     # 최종 DB 기본키 검증
     if result.duplicated([
+        "lcls",
         "market_mcls",
         "trade_date",
         "origin_sido"
@@ -370,6 +395,7 @@ def prepare_data(targets):
         )
 
     result = result[DB_COLUMNS].sort_values([
+        "lcls",
         "market_mcls",
         "trade_date",
         "origin_sido"
@@ -398,6 +424,7 @@ def load_data(cur, result):
 
     cur.execute("""
         CREATE TEMP TABLE staging_trade_origin (
+            lcls VARCHAR(30) NOT NULL,
             market_mcls VARCHAR(50) NOT NULL,
             trade_date DATE NOT NULL,
             origin_sido VARCHAR(20) NOT NULL,
@@ -405,6 +432,7 @@ def load_data(cur, result):
             amount_won BIGINT NOT NULL,
 
             PRIMARY KEY (
+                lcls,
                 market_mcls,
                 trade_date,
                 origin_sido
@@ -415,6 +443,7 @@ def load_data(cur, result):
 
     with cur.copy("""
         COPY staging_trade_origin (
+            lcls,
             market_mcls,
             trade_date,
             origin_sido,
@@ -440,6 +469,7 @@ def load_data(cur, result):
     print("[ORIGIN] UPSERT 시작")
     cur.execute("""
         INSERT INTO trade_origin_daily (
+            lcls,
             market_mcls,
             trade_date,
             origin_sido,
@@ -447,6 +477,7 @@ def load_data(cur, result):
             amount_won
         )
         SELECT
+            lcls,
             market_mcls,
             trade_date,
             origin_sido,
@@ -455,6 +486,7 @@ def load_data(cur, result):
         FROM staging_trade_origin
 
         ON CONFLICT (
+            lcls,
             market_mcls,
             trade_date,
             origin_sido

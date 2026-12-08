@@ -72,7 +72,36 @@ CREATE TABLE model_score (
     n INTEGER,
     coverage80 NUMERIC(6,1),
     coverage90 NUMERIC(6,1),
+    baseline_mape NUMERIC(10,4),
+    range_width80 NUMERIC(12,4),
     PRIMARY KEY (series_id, horizon_days, model, period)
+);
+
+-- 4-1. 전체 및 부류별 AI 모델 성능
+CREATE TABLE model_score_summary (
+    scope_type VARCHAR(10) NOT NULL
+        CHECK (scope_type IN ('ALL', 'CATEGORY')),
+    scope_id VARCHAR(50) NOT NULL,
+    horizon_days INTEGER NOT NULL
+        CHECK (horizon_days IN (1,2,3,4,5,6,7,14,21,28)),
+    model VARCHAR(60) NOT NULL,
+    period VARCHAR(20) NOT NULL,
+    mape NUMERIC(8,2),
+    baseline_mape NUMERIC(10,4),
+    direction_hit NUMERIC(6,1),
+    n INTEGER,
+    coverage80 NUMERIC(6,1),
+    coverage90 NUMERIC(6,1),
+    range_width80 NUMERIC(12,4),
+    CHECK (
+        (scope_type = 'ALL' AND scope_id = '전체')
+        OR
+        (scope_type = 'CATEGORY' AND scope_id <> '전체')
+    ),
+    PRIMARY KEY (
+        scope_type, scope_id,
+        horizon_days, model, period
+    )
 );
 
 -- 5. 지역 묶음별 기상정보
@@ -163,12 +192,15 @@ CREATE TABLE trade_item_daily (
 
 -- 12. 상세 산지별 거래량 및 거래금액
 CREATE TABLE trade_origin_daily (
+    lcls VARCHAR(30) NOT NULL,
     market_mcls VARCHAR(50) NOT NULL,
     trade_date DATE NOT NULL,
     origin_sido VARCHAR(20) NOT NULL,
     volume_kg NUMERIC(14,2) NOT NULL,
     amount_won BIGINT NOT NULL,
-    PRIMARY KEY (market_mcls, trade_date, origin_sido)
+    PRIMARY KEY (
+        lcls, market_mcls, trade_date, origin_sido
+    )
 );
 
 -- 13. AI 예측 요인
@@ -238,6 +270,9 @@ CREATE INDEX idx_katsale_origin_mcls_date
 
 CREATE INDEX idx_trade_item_daily_date
     ON trade_item_daily(trade_date);
+
+CREATE INDEX idx_trade_origin_daily_mcls_date
+    ON trade_origin_daily(market_mcls, trade_date);
 
 CREATE INDEX idx_trade_origin_daily_date
     ON trade_origin_daily(trade_date);

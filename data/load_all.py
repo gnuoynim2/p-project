@@ -43,6 +43,7 @@ PROTECTED_TABLES = [
     "weather_station",
     "prediction",
     "model_score",
+    "model_score_summary",
     "forecast_factor",
     "watchlist",
     "menu",
