@@ -123,6 +123,36 @@ def verify_snapshot():
         (result_dir / "model_score_db.csv").as_posix()
     }
 
+    snapshot_format = manifest.get("snapshot_format")
+
+    if snapshot_format not in (
+        None, "backend_export_v1"
+    ):
+        raise ValueError("지원하지 않는 스냅샷 형식")
+
+    if snapshot_format == "backend_export_v1":
+
+        required.update({
+            (result_dir / "export_manifest.json").as_posix(),
+            (result_dir / "series_mapping.csv").as_posix()
+        })
+
+        for key in ["mapping_rows", "summary_rows"]:
+
+            if (
+                type(manifest[key]) is not int
+                or manifest[key] <= 0
+            ):
+                raise ValueError(f"행 수 오류: {key}")
+
+        if set(manifest["periods"]) != {
+            "검증 2024", "시험 2025~"
+        }:
+            raise ValueError("평가 기간 구성 오류")
+
+        if manifest["prediction_series"] > manifest["mapping_rows"]:
+            raise ValueError("예측 시계열 개수 오류")
+
     if not required.issubset(manifest["hashes"]):
         raise ValueError("필수 스냅샷 파일 누락")
 
@@ -147,6 +177,53 @@ def verify_snapshot():
         if sha256(path) != expected:
             raise ValueError(f"파일 해시 불일치: {name}")
 
+    if snapshot_format == "backend_export_v1":
+
+        from prepare_backend_export import validate_export
+
+        original, hashes, mapping, p, item, summary = (
+            validate_export(RUN_DIR / result_dir)
+        ) if (
+            RUN_DIR / result_dir / "manifest.json"
+        ).is_file() else validate_backend_snapshot(
+            manifest, result_dir
+        )
+
+        if (
+            len(mapping) != manifest["mapping_rows"]
+            or len(p) != manifest["prediction_rows"]
+            or p["series_id"].nunique() != manifest["prediction_series"]
+            or len(item) != manifest["score_rows"]
+            or len(summary) != manifest["summary_rows"]
+        ):
+            raise ValueError("스냅샷 행 수 불일치")
+
+        if set(p["model"]) != {manifest["source_model"]}:
+            raise ValueError("스냅샷 모델명 불일치")
+
+        fingerprint = hashlib.sha256(
+            json.dumps(hashes, sort_keys=True).encode()
+        ).hexdigest()
+
+        if fingerprint != manifest["source_fingerprint"]:
+            raise ValueError("Export fingerprint 불일치")
+
+        expected_model = (
+            f"{manifest['source_model']}_{fingerprint[:12]}"
+        )
+
+        if manifest["db_model"] != expected_model:
+            raise ValueError("DB 모델 식별자 불일치")
+
+        saved_mapping = pd.read_csv(
+            SNAPSHOT_DIR / "series_mapping.csv"
+        )
+
+        pd.testing.assert_frame_equal(
+            saved_mapping.reset_index(drop=True),
+            mapping.reset_index(drop=True)
+        )
+
     print(
         f"[AI] 스냅샷 무결성 검사 통과: "
         f"{len(manifest['hashes'])}개 파일"
@@ -157,6 +234,39 @@ def verify_snapshot():
     print(f"[AI] 예측 기간: {horizons}")
 
     return manifest
+
+
+def validate_backend_snapshot(manifest, result_dir):
+
+    import shutil
+    import tempfile
+
+    from prepare_backend_export import validate_export
+
+    source = RUN_DIR / result_dir
+
+    with tempfile.TemporaryDirectory(
+        prefix="ai_export_verify_"
+    ) as temp:
+
+        root = Path(temp)
+
+        for name in [
+            "prediction_db.csv",
+            "model_score_db.csv",
+            "series_mapping.csv"
+        ]:
+            shutil.copy2(
+                source / name,
+                root / name
+            )
+
+        shutil.copy2(
+            source / "export_manifest.json",
+            root / "manifest.json"
+        )
+
+        return validate_export(root)
 
 
 def check_database(cur):
@@ -272,9 +382,11 @@ def map_results(df, mapping, manifest):
         mapping[[
             "source_series_id",
             "db_series_id",
-            "price_unit"
+            "price_unit",
+            "sid"
         ]].rename(columns={
-            "price_unit": "expected_price_unit"
+            "price_unit": "expected_price_unit",
+            "sid": "expected_sid"
         }),
         on="source_series_id",
         how="left",
@@ -283,6 +395,18 @@ def map_results(df, mapping, manifest):
 
     if result["db_series_id"].isna().any():
         raise ValueError("AI 결과 ID 매핑 실패")
+
+    if manifest.get("snapshot_format") == "backend_export_v1":
+
+        if "sid" not in result.columns:
+            raise ValueError("AI 결과 SID 누락")
+
+    if "sid" in result.columns:
+
+        if not result["sid"].eq(
+            result["expected_sid"]
+        ).all():
+            raise ValueError("AI 결과 SID 불일치")
 
     if "price_unit" in result.columns:
 

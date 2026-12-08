@@ -27,7 +27,9 @@ VALUES = [
     "direction_hit",
     "n",
     "coverage80",
-    "coverage90"
+    "coverage90",
+    "baseline_mape",
+    "range_width80"
 ]
 
 COLS = KEYS + VALUES
@@ -41,6 +43,59 @@ def prepare_data(cur, manifest):
         result_file(manifest, "model_score_db.csv")
     )
 
+    is_backend_export = (
+        manifest.get("snapshot_format")
+        == "backend_export_v1"
+    )
+
+    if is_backend_export:
+
+        required_columns = {
+            "scope_type",
+            "scope_id",
+            "sid",
+            "baseline_mape",
+            "range_width80"
+        }
+
+        if not required_columns.issubset(df.columns):
+            raise ValueError("최신 성능 Export 컬럼 누락")
+
+        if set(df["scope_type"]) != {
+            "ITEM", "CATEGORY", "ALL"
+        }:
+            raise ValueError("성능 평가 범위 오류")
+
+        df = df.loc[
+            df["scope_type"].eq("ITEM")
+        ].copy()
+
+        if df["series_id"].isna().any():
+            raise ValueError("품목별 시계열 ID 누락")
+
+        if not df["series_id"].mod(1).eq(0).all():
+            raise ValueError("시계열 ID 정수 변환 오류")
+
+        df["series_id"] = df["series_id"].astype(int)
+
+        if not pd.to_numeric(
+            df["scope_id"], errors="raise"
+        ).eq(df["series_id"]).all():
+            raise ValueError("품목 scope_id 불일치")
+
+        if df["baseline_mape"].isna().any():
+            raise ValueError("baseline_mape 누락")
+
+        print("[OK] 품목별 ITEM 성능 분리")
+
+    else:
+
+        # 기존 테스트 결과에는 신규 지표가 없음
+        for col in ["baseline_mape", "range_width80"]:
+
+            if col not in df.columns:
+                df[col] = None
+
     df = map_results(df, mapping, manifest)
 
     if len(df) != manifest["score_rows"]:
@@ -48,7 +103,11 @@ def prepare_data(cur, manifest):
 
     required = [
         c for c in COLS
-        if c != "direction_hit"
+        if c not in {
+            "direction_hit",
+            "baseline_mape",
+            "range_width80"
+        }
     ]
 
     if df[required].isna().any().any():
@@ -65,6 +124,22 @@ def prepare_data(cur, manifest):
 
     if (df["mape"] < 0).any():
         raise ValueError("음수 MAPE")
+
+    for col in [
+        "baseline_mape",
+        "range_width80"
+    ]:
+
+        values = pd.to_numeric(
+            df[col].dropna(),
+            errors="raise"
+        )
+
+        if not np.isfinite(values).all():
+            raise ValueError(f"비정상 성능 값: {col}")
+
+        if not values.ge(0).all():
+            raise ValueError(f"음수 성능 값: {col}")
 
     if not np.isfinite(df["n"]).all():
         raise ValueError("비정상 표본 수")
@@ -128,7 +203,9 @@ def load_data(cur, df, manifest):
             direction_hit,
             n,
             coverage80,
-            coverage90
+            coverage90,
+            baseline_mape,
+            range_width80
         ) FROM STDIN
     """) as copy:
 
@@ -146,7 +223,9 @@ def load_data(cur, df, manifest):
                 decimal_or_none(row[5]),
                 int(row[6]),
                 decimal_or_none(row[7]),
-                decimal_or_none(row[8])
+                decimal_or_none(row[8]),
+                decimal_or_none(row[9]),
+                decimal_or_none(row[10])
             ))
 
     cur.execute("ANALYZE staging_model_score")
@@ -225,7 +304,9 @@ def load_data(cur, df, manifest):
             direction_hit,
             n,
             coverage80,
-            coverage90
+            coverage90,
+            baseline_mape,
+            range_width80
         )
         SELECT
             series_id,
@@ -236,7 +317,9 @@ def load_data(cur, df, manifest):
             direction_hit,
             n,
             coverage80,
-            coverage90
+            coverage90,
+            baseline_mape,
+            range_width80
         FROM staging_model_score
 
         ON CONFLICT (
@@ -250,21 +333,27 @@ def load_data(cur, df, manifest):
             direction_hit = EXCLUDED.direction_hit,
             n = EXCLUDED.n,
             coverage80 = EXCLUDED.coverage80,
-            coverage90 = EXCLUDED.coverage90
+            coverage90 = EXCLUDED.coverage90,
+            baseline_mape = EXCLUDED.baseline_mape,
+            range_width80 = EXCLUDED.range_width80
 
         WHERE ROW(
             model_score.mape,
             model_score.direction_hit,
             model_score.n,
             model_score.coverage80,
-            model_score.coverage90
+            model_score.coverage90,
+            model_score.baseline_mape,
+            model_score.range_width80
         )
         IS DISTINCT FROM ROW(
             EXCLUDED.mape,
             EXCLUDED.direction_hit,
             EXCLUDED.n,
             EXCLUDED.coverage80,
-            EXCLUDED.coverage90
+            EXCLUDED.coverage90,
+            EXCLUDED.baseline_mape,
+            EXCLUDED.range_width80
         )
     """)
 

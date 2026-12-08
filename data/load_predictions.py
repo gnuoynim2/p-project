@@ -53,6 +53,33 @@ def prepare_data(cur, manifest):
         result_file(manifest, "prediction_db.csv")
     )
 
+    if manifest.get("snapshot_format") == "backend_export_v1":
+
+        required = {"sid", "run_type"}
+
+        if not required.issubset(df.columns):
+            raise ValueError("최신 Export 필수 컬럼 누락")
+
+        if df["run_type"].isna().any():
+            raise ValueError("예측 유형 누락")
+
+        if set(df["run_type"]) != {
+            manifest["prediction_type"]
+        }:
+            raise ValueError("Export 예측 유형 불일치")
+
+        if df["sid"].isna().any():
+            raise ValueError("예측 SID 누락")
+
+        print("[OK] Export run_type 검증")
+
+    elif "run_type" in df.columns:
+
+        if set(df["run_type"]) != {
+            manifest["prediction_type"]
+        }:
+            raise ValueError("예측 유형 불일치")
+
     df = map_results(df, mapping, manifest)
 
     df["prediction_type"] = manifest["prediction_type"]
