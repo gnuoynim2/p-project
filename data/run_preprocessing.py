@@ -33,8 +33,7 @@ SOURCES = {
 AI_FILES = [
     "preprocess.py",
     "build_dataset.py",
-    "train_model.py",
-    "schema.sql"
+    "train_model.py"
 ]
 
 OUTPUTS = [
