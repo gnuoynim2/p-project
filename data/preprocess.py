@@ -1,5 +1,5 @@
 """
-전처리 (v0.4): 원본 자료 → DB에 그대로 넣을 수 있는 깨끗한 표 (data/clean/)
+전처리 (version_2): 원본 자료 → DB에 그대로 넣을 수 있는 깨끗한 표 (data/clean/)
 
   python preprocess.py
 
@@ -28,6 +28,7 @@ data/ 에 필요한 원본
   - KAMIS 같은 날 같은 품목이 두 번 오면(당일·1일전 응답이 겹침) 하나만
   - 축산 '도매'는 KAMIS가 소매와 같은 값을 줘서 제외
   - 등급(상품·중품…)은 시계열마다 하나만 고르고, 제철 품종(봄·고랭지·가을·월동)은 하나로 이어붙임
+    (version_2: 두 품종이 겹치는 날은 새 품종을 쓰고, 전환 날짜·가격 비율을 season_switch.csv 에 기록)
   - series_id 는 (구분, 부류, 품목, 품종) 이름 순서로 매김 → 원본이 같으면 다시 돌려도 같은 번호
 """
 import re
@@ -66,6 +67,7 @@ SLAUGHTER_RENAME = {
 }   # 누계(누적) 열은 버림 — 일별 값에서 언제든 다시 계산 가능
 
 REPORT = []
+SWITCHES = []   # 제철 시계열의 품종 전환 기록
 
 
 def log(msg):
@@ -158,14 +160,29 @@ def p_kamis():
         g = g[~g["label"].isin(drop)].copy()
         labels = set(g["label"])
         if len(labels) > 1 and labels <= SEASONS:       # 계절 품종 이어붙이기
-            g["month"] = g["date"].dt.month
-            share = g.groupby(["label", "month"]).size().unstack(fill_value=0)
-            share = share / share.sum(axis=0)
-            g["score"] = [share.at[l, m] for l, m in zip(g["label"], g["month"])]
-            g = g.sort_values("score", ascending=False).drop_duplicates(["date"])
+            # version_2: 두 품종이 같은 날 함께 조사되면 '새로 시작한 품종'을 씀 (끝물 가격 튐 방지)
+            g = g.sort_values(["label", "date"]).copy()
+            gap = g.groupby("label")["date"].diff().dt.days
+            g["run"] = (gap.isna() | (gap > 45)).groupby(g["label"]).cumsum()
+            g["run_start"] = g.groupby(["label", "run"])["date"].transform("min")
+            g = g.sort_values(["date", "run_start"], ascending=[True, False])
+            allp = g.drop_duplicates(["date", "label"]).set_index(["date", "label"])["price"]
+            g = g.drop_duplicates(["date"]).sort_values("date")
+            # 품종이 바뀐 날과 그날 '새 품종 ÷ 옛 품종' 가격 비율 기록 (학습 표에서 과거 가격 수준을 맞출 때 사용)
+            prev = g["label"].shift()
+            for _, r in g[prev.notna() & (g["label"] != prev)].iterrows():
+                old = prev.loc[_]
+                # 옛 품종 기준가 = 전환일까지 최근 2주 안의 마지막 5개 가격의 중앙값 (끝물 하루 튀는 값에 휘둘리지 않게)
+                o = allp.xs(old, level="label").sort_index()
+                o = o[(o.index <= r["date"]) & (o.index >= r["date"] - pd.Timedelta(days=14))].tail(5)
+                overlap = (r["date"], old) in allp.index
+                ratio = r["price"] / o.median() if len(o) and o.median() > 0 else np.nan
+                SWITCHES.append({"market": cls, "item_name": item, "sid": item + "|제철", "switch_date": r["date"].strftime("%Y-%m-%d"),
+                                 "from_kind": old, "to_kind": r["label"], "ratio": round(ratio, 6) if pd.notna(ratio) else np.nan,
+                                 "same_day": overlap})
             g["series"], g["kind_used"] = "제철", g["label"]
             g["unit"] = g["unit"].mode().iat[0]
-            g = g.drop(columns=["month", "score"])
+            g = g.drop(columns=["run", "run_start"])
         else:
             g["series"], g["kind_used"] = g["label"], g["label"]
         keep.append(g)
@@ -192,6 +209,12 @@ def p_kamis():
     p = p[["series_id", "date", "price", "unit", "kind_used", "rank_used"]].sort_values(["series_id", "date"])
     p["date"] = p["date"].dt.strftime("%Y-%m-%d")
     log(f"    소매 시계열 {(s['market'] == '소매').sum()}개 · 도매 시계열 {(s['market'] == '도매').sum()}개")
+    sw = pd.DataFrame(SWITCHES)
+    if len(sw):
+        sw.to_csv(CLEAN / "season_switch.csv", index=False, encoding="utf-8-sig")
+        for (m, it), x in sw.groupby(["market", "item_name"]):
+            log(f"    제철 품종 전환 {m} {it}: {len(x)}번 (전환일에 두 품종이 함께 조사된 경우 {int(x['same_day'].sum())}번)")
+        log(f"    → clean/season_switch.csv: {len(sw)}행 (전환 날짜, 옛→새 품종, 가격 비율)")
     save(s, "series.csv")
     save(p, "price_daily.csv")
 
@@ -363,7 +386,7 @@ CREATE TABLE IF NOT EXISTS prediction (        -- 모델 예측 (train_model.py 
     base_date    DATE    NOT NULL,               -- 예측한 날 (이 날까지의 자료만 사용)
     horizon_days INTEGER NOT NULL,               -- 1~7 / 14 / 21 / 28
     target_date  DATE    NOT NULL,               -- base_date + horizon_days (평일만)
-    model        VARCHAR(60) NOT NULL,           -- 예: LightGBM v0.4
+    model        VARCHAR(60) NOT NULL,           -- 예: LightGBM version_1
     pred_price   NUMERIC(12,2),                  -- 예측값 (화면의 점선)
     pred_low80   NUMERIC(12,2),                  -- 80% 범위 아래
     pred_high80  NUMERIC(12,2),                  -- 80% 범위 위

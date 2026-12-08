@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS prediction (        -- 모델 예측 (train_model.py 
     base_date    DATE    NOT NULL,               -- 예측한 날 (이 날까지의 자료만 사용)
     horizon_days INTEGER NOT NULL,               -- 1~7 / 14 / 21 / 28
     target_date  DATE    NOT NULL,               -- base_date + horizon_days (평일만)
-    model        VARCHAR(60) NOT NULL,           -- 예: LightGBM v0.4
+    model        VARCHAR(60) NOT NULL,           -- 예: LightGBM version_1
     pred_price   NUMERIC(12,2),                  -- 예측값 (화면의 점선)
     pred_low80   NUMERIC(12,2),                  -- 80% 범위 아래
     pred_high80  NUMERIC(12,2),                  -- 80% 범위 위
