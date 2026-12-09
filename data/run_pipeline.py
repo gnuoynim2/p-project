@@ -24,7 +24,8 @@ STAGES = [
     ("DB 통합 적재", "load_all.py"),
     ("백업 정리", "cleanup_backups.py"),
     ("AI 매일 예측", "predict_today.py"),
-    ("AI 예측 적재", "load_live_predictions.py")
+    ("AI 예측 적재", "load_live_predictions.py"),
+    ("AI 실제 가격 채우기", "fill_actual_prices.py")
 ]
 
 
