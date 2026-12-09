@@ -14,6 +14,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class DashboardController {
+    // Values from main/frontend-v2/src/marketData.js, for months 2 and 3.
+    private static final Map<String, List<ExampleForecast>> MONTH_EXAMPLES = Map.of(
+        "cabbage", List.of(new ExampleForecast(23104, 21547, 24661, 10), new ExampleForecast(21267, 19257, 23277, 10)),
+        "radish", List.of(new ExampleForecast(24581, 23250, 25912, 20), new ExampleForecast(25431, 23714, 27148, 20)),
+        "onion", List.of(new ExampleForecast(18512, 17366, 19658, 15), new ExampleForecast(17918, 16440, 19396, 15))
+    );
+
     private final JdbcTemplate jdbc;
 
     public DashboardController(JdbcTemplate jdbc) {
@@ -40,7 +47,7 @@ public class DashboardController {
             .toList();
         LocalDate asOf = products.stream().map(Product::actualDate)
             .max(LocalDate::compareTo).orElse(null);
-        return new Dashboard(asOf, products, "KAMIS 도매가 (원/kg)");
+        return new Dashboard(asOf, products, "KAMIS 도매가 (원/kg) · 월별 2·3개월은 예시 데이터");
     }
 
     private Product loadProduct(Commodity commodity) {
@@ -99,8 +106,20 @@ public class DashboardController {
             forecast.stream().filter(point -> point.horizonDays() <= 7).toList());
         Series week = new Series(sampleHistory(history, 7, 8),
             forecast.stream().filter(point -> point.horizonDays() % 7 == 0).toList());
-        Series month = new Series(sampleHistory(history, 28, 6),
+        List<ForecastPoint> monthForecast = new ArrayList<>(
             forecast.stream().filter(point -> point.horizonDays() == 28).toList());
+        if (!monthForecast.isEmpty()) {
+            ForecastPoint firstMonth = monthForecast.get(0);
+            List<ExampleForecast> examples = MONTH_EXAMPLES.get(commodity.id());
+            for (int index = 0; index < examples.size(); index++) {
+                ExampleForecast example = examples.get(index);
+                LocalDate date = firstMonth.date().plusMonths(index + 1);
+                monthForecast.add(new ForecastPoint(date, perKg(example.price(), example.kg()),
+                    perKg(example.low(), example.kg()), perKg(example.high(), example.kg()),
+                    null, null));
+            }
+        }
+        Series month = new Series(sampleHistory(history, 28, 6), monthForecast);
 
         return new Product(commodity.id(), commodity.name(), 1, latest.price(), change,
             latest.date(), Map.of("day", day, "week", week, "month", month));
@@ -121,10 +140,15 @@ public class DashboardController {
         return samples;
     }
 
+    private static BigDecimal perKg(int price, int kg) {
+        return BigDecimal.valueOf(price).divide(BigDecimal.valueOf(kg), 8, RoundingMode.HALF_UP);
+    }
+
+    private record ExampleForecast(int price, int low, int high, int kg) {}
     private record Commodity(long seriesId, String name, String id) {}
     public record PricePoint(LocalDate date, BigDecimal price) {}
     public record ForecastPoint(LocalDate date, BigDecimal price, BigDecimal low,
-                                BigDecimal high, LocalDate baseDate, int horizonDays) {}
+                                BigDecimal high, LocalDate baseDate, Integer horizonDays) {}
     public record Series(List<PricePoint> history, List<ForecastPoint> forecast) {}
     public record Product(String id, String name, int kg, BigDecimal price, BigDecimal change,
                           LocalDate actualDate, Map<String, Series> series) {}
