@@ -371,7 +371,9 @@ def make_pairs(ret):
     return pairs
 
 
-def build(wipan_lag=0, target="wholesale"):
+def build(wipan_lag=0, target="wholesale", frozen=None, save=True):
+    """frozen: 학습 때 정한 구조(kg 환산·정산정보 연결·짝 품목·거래 적어 제외한 품목)를 그대로 쓸 때 (predict_today.py)
+       save=False: 파일로 저장하지 않고 (학습 표, 구조) 를 돌려줌"""
     print(f"1/6 KAMIS 시계열 정리 (정답: {'도매가, 농산물' if target == 'wholesale' else '소매가, 전 부류'})")
     k = kamis_series()
     k["group"] = k["category"].map(GROUP)
@@ -379,6 +381,8 @@ def build(wipan_lag=0, target="wholesale"):
     if target == "wholesale":
         tgt, aux = whs[whs["group"] == "농산"].copy(), ret
         kg = {sid: kg_of(u) for sid, u in tgt.groupby("sid")["unit"].agg(lambda u: u.mode().iat[0]).items()}
+        if frozen is not None:                    # 학습 때의 kg 환산을 그대로 (단위 최빈값이 바뀌어도 고정)
+            kg = {sid: frozen["kg"].get(sid, v) for sid, v in kg.items()}
         tgt["kg"] = tgt["sid"].map(kg)
         conv = tgt["kg"].notna()
         tgt.loc[conv, "price"] = tgt.loc[conv, "price"] / tgt.loc[conv, "kg"]     # kg당 가격
@@ -393,8 +397,14 @@ def build(wipan_lag=0, target="wholesale"):
 
     print("2/6 정산정보 읽기·품목 연결")
     it, og = katsale_tables()
-    mp = map_series(tgt, it)
-    mp.to_csv(DATA / "item_map_used.csv", index=False, encoding="utf-8-sig")
+    it_last, og_last = it["date"].max(), og["date"].max()
+    if frozen is not None:                        # 학습 때의 품목 연결을 그대로
+        mp = pd.DataFrame(frozen["item_map"], columns=["item_name", "series", "category", "mcls", "scls_keywords", "how"])
+        mp["scls_keywords"] = mp["scls_keywords"].fillna("")
+    else:
+        mp = map_series(tgt, it)
+    if save:
+        mp.to_csv(DATA / "item_map_used.csv", index=False, encoding="utf-8-sig")
     print(f"    연결됨 {mp['mcls'].notna().sum()} / {len(mp)}  → data/item_map_used.csv 에서 확인")
 
     print("3/6 날씨 이동창 계산")
@@ -409,7 +419,8 @@ def build(wipan_lag=0, target="wholesale"):
 
     print("4/6 수산·축산 추가 자료 읽기")
     ext = load_extras()
-    pairs = make_pairs(tgt)
+    pairs = dict(frozen["pairs"]) if frozen is not None else make_pairs(tgt)
+    excluded = []
     pser = {sid: g[g["price"] > 0].set_index("date")["price"].sort_index() for sid, g in tgt.groupby("sid")}   # 가격 0(미조사)은 짝 계산에서 제외
     sw_path = CLEAN / "season_switch.csv"
     switches = pd.read_csv(sw_path, parse_dates=["switch_date"]) if sw_path.exists() else pd.DataFrame()
@@ -474,6 +485,10 @@ def build(wipan_lag=0, target="wholesale"):
                 kws = m["scls_keywords"].split("|")
                 x = x[x["scls"].apply(lambda v: any((v.strip() == "") if kw == "(빈칸)" else (kw in v) for kw in kws))]
             dq = x.groupby("date")[["qty", "amount"]].sum().asfreq("D", fill_value=0)
+            if frozen is not None and len(dq):   # 매일 예측: 마지막 거래 뒤 기준일까지 0 (학습 표에서 비수확기 공백이 0으로 채워진 것과 같게)
+                end = it_last
+                if end > dq.index.max():
+                    dq = dq.reindex(pd.date_range(dq.index.min(), end), fill_value=0)
             imp = x[x["scls"].str.contains("수입")].groupby("date")["qty"].sum().reindex(dq.index, fill_value=0)
             q7, q28 = dq["qty"].rolling(7).sum(), dq["qty"].rolling(28).sum()
             a7 = dq["amount"].rolling(7).sum()
@@ -492,7 +507,8 @@ def build(wipan_lag=0, target="wholesale"):
             feat["kprice3_ret3"] = kprice3 / kprice3.shift(3) - 1       # 최근 3일 단가 ÷ 그 전 3일 단가
             feat = feat.replace([np.inf, -np.inf], np.nan)
             zero = (q7.reindex(idx).dropna() == 0).mean()
-            if zero > 0.5:        # 가락시장 거래가 거의 없는 품목(녹두·호두 등)은 물량 특징을 쓰지 않음
+            if (f"{item}|{series}" in frozen["excluded"]) if frozen is not None else (zero > 0.5):
+                excluded.append(f"{item}|{series}")        # 가락시장 거래가 거의 없는 품목(녹두·호두 등)은 물량 특징을 쓰지 않음
                 mp.loc[(mp["item_name"] == item) & (mp["series"] == series), "how"] += f" → 거래 적음(물량 0인 날 {zero:.0%}), 제외"
                 m = m.copy(); m["mcls"] = np.nan
             else:
@@ -503,6 +519,10 @@ def build(wipan_lag=0, target="wholesale"):
             # 산지 비중 → 집중도, 산지 가중 날씨
             if m["mcls"] in share.index.get_level_values(0):
                 sh = share.loc[m["mcls"]].unstack(level=0).asfreq("D", fill_value=0).fillna(0)
+                if frozen is not None:            # 위와 같은 이유 (매일 예측 때만)
+                    end = og_last
+                    if end > sh.index.max():
+                        sh = sh.reindex(pd.date_range(sh.index.min(), end), fill_value=0)
                 sh28 = sh.rolling(28).sum()
                 sh28 = sh28.div(sh28.sum(axis=1), axis=0)
                 sh28 = sh28.reindex(idx)
@@ -563,10 +583,20 @@ def build(wipan_lag=0, target="wholesale"):
                 f.loc[cross, f"y{h}"] = np.nan
         out.append(f.reset_index().rename(columns={"index": "date"}))
 
-    mp.to_csv(DATA / "item_map_used.csv", index=False, encoding="utf-8-sig")
     em = pd.DataFrame(ext_rows)
-    em.to_csv(DATA / "extra_map_used.csv", index=False, encoding="utf-8-sig")
     t = pd.concat(out, ignore_index=True)
+    structure = {"kg": {k: (None if v is None or pd.isna(v) else float(v)) for k, v in kg.items()} if target == "wholesale" else {},
+                 "item_map": mp.assign(how=mp["how"].str.replace(r" → 거래 적음.*$", "", regex=True))
+                               .astype(object).where(mp.notna(), None).to_dict("records"),
+                 "pairs": pairs, "excluded": sorted(excluded)}
+    if not save:
+        num = t.select_dtypes("float").columns
+        t[num] = t[num].replace([np.inf, -np.inf], np.nan).round(5)
+        return t, structure
+    mp.to_csv(DATA / "item_map_used.csv", index=False, encoding="utf-8-sig")
+    em.to_csv(DATA / "extra_map_used.csv", index=False, encoding="utf-8-sig")
+    import json
+    (DATA / f"structure_{tag}.json").write_text(json.dumps(structure, ensure_ascii=False, indent=1), encoding="utf-8")
     print("6/6 저장")
     num = t.select_dtypes("float").columns
     t[num] = t[num].replace([np.inf, -np.inf], np.nan).round(5)   # 0으로 나눈 값(무한대)은 빈칸으로

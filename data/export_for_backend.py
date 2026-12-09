@@ -84,29 +84,31 @@ def model_scores(results, mapping, mv):
     })
     out = pd.concat([agg, sc], ignore_index=True)
     out["series_id"] = out["series_id"].astype("Int64")
-    cols = ["scope_type", "scope_id", "series_id", "sid", "category", "horizon_days", "model", "period", "mape",
+    out["market"] = "도매"
+    cols = ["scope_type", "scope_id", "series_id", "sid", "market", "category", "horizon_days", "model", "period", "mape",
             "baseline_mape", "direction_hit", "coverage80", "coverage90", "range_width80", "n"]
     return out[cols]
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", default=str(HERE))
+    ap.add_argument("--data", default=str(HERE / "data" if (HERE / "data" / "clean").exists() else HERE))
     ap.add_argument("--results", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--fix-intervals", action="store_true",
                     help="(임시) 2026-12-09 이전 train_model.py 결과의 범위 오류를 바로잡아 내보냄. 수정된 코드로 다시 돌린 결과엔 필요 없음")
     a = ap.parse_args()
     data = Path(a.data).resolve()
-    results = Path(a.results).resolve() if a.results else data / "results_wholesale_version_8"
+    results = Path(a.results).resolve() if a.results else HERE / "results_wholesale_version_8"
     mv = (re.search(r"(version_\d+)", results.name) or [None, results.name])[1]
-    out = Path(a.out).resolve() if a.out else data / f"backend_export_{mv}"
+    out = Path(a.out).resolve() if a.out else HERE / f"backend_export_{mv}"
     out.mkdir(parents=True, exist_ok=True)
 
     mapping = series_mapping(data)
     pred = read(results / "prediction_db.csv")
     pred = pred.merge(mapping[["series_id", "sid"]], on="series_id", how="left")
     pred["run_type"] = "BACKTEST"
+    pred["market"] = "도매"
     fixed_rows = 0
     if a.fix_intervals:   # 수정된 train_model.py 와 같은 규칙: 하한 ≤ 점선 ≤ 상한, 그다음 90% ⊇ 80%
         before = pred[["pred_low80", "pred_high80", "pred_low90", "pred_high90"]].copy()
@@ -121,7 +123,7 @@ def main():
         bh = pred.loc[bad, "horizon_days"].value_counts().sort_index().to_dict()
         raise SystemExit(f"범위 오류 {int(bad.sum())}행 (기간별 {bh}). 수정된 train_model.py 로 다시 돌리거나, "
                          f"임시로 --fix-intervals 를 붙이세요. 내보내지 않았습니다.")
-    pred = pred[["series_id", "sid", "base_date", "horizon_days", "target_date", "model", "run_type", "pred_price",
+    pred = pred[["series_id", "sid", "market", "base_date", "horizon_days", "target_date", "model", "run_type", "pred_price",
                  "pred_low80", "pred_high80", "pred_low90", "pred_high90", "actual_price", "price_unit"]]
     scores = model_scores(results, mapping, mv)
 
@@ -146,7 +148,7 @@ def main():
                               "열": {"series_id": "시계열 ID (series_mapping.csv)", "sid": "품목|품종",
                                      "base_date": "예측 기준일", "horizon_days": "며칠 뒤 (1~7, 14, 21, 28)",
                                      "target_date": "예측 대상일", "model": "모델 이름·버전",
-                                     "run_type": "BACKTEST = 과거 시험 기간 예측 / DAILY = 매일 예측 (추후)",
+                                     "run_type": "BACKTEST = 과거 시험 기간 예측 / LIVE = 매일 예측 (predict_today.py)", "market": "도매 (DB 연결은 market + sid)",
                                      "pred_price": "예측 도매가 (price_unit)", "pred_low80": "80% 범위 하한",
                                      "pred_high80": "80% 범위 상한", "pred_low90": "90% 범위 하한",
                                      "pred_high90": "90% 범위 상한", "actual_price": "대상일 실제 도매가 (같은 단위)",
