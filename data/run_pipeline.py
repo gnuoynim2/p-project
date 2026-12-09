@@ -22,7 +22,9 @@ STAGES = [
     ("데이터 수집", "run_all.py"),
     ("데이터 전처리", "run_preprocessing.py"),
     ("DB 통합 적재", "load_all.py"),
-    ("백업 정리", "cleanup_backups.py")
+    ("백업 정리", "cleanup_backups.py"),
+    ("AI 매일 예측", "predict_today.py"),
+    ("AI 예측 적재", "load_live_predictions.py")
 ]
 
 
