@@ -1,3 +1,7 @@
 .env
 data/
 __pycache__/
+model_package_*/
+model_package_*.zip
+live_export/
+results_*/
