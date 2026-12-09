@@ -3,6 +3,8 @@ package com.gallaemallae.backend;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -53,11 +55,11 @@ public class DashboardController {
             ) observed
             WHERE kg > 0
             ORDER BY date DESC
-            LIMIT 30
+            LIMIT 200
             """, (row, index) -> new PricePoint(
                 row.getObject("date", LocalDate.class), row.getBigDecimal("price")),
             commodity.seriesId());
-        java.util.Collections.reverse(history);
+        Collections.reverse(history);
         if (history.size() < 2) {
             return null;
         }
@@ -77,28 +79,52 @@ public class DashboardController {
                 LIMIT 1
             )
             SELECT DISTINCT ON (p.target_date)
-                   p.base_date, p.target_date, p.pred_price, p.pred_low80, p.pred_high80
+                   p.base_date, p.target_date, p.pred_price, p.pred_low80, p.pred_high80, p.horizon_days
             FROM public.prediction p
             JOIN latest_batch b ON p.base_date = b.base_date AND p.model = b.model
             WHERE p.series_id = ? AND p.prediction_type = 'LIVE' AND p.price_unit = '원/kg'
-              AND p.horizon_days BETWEEN 1 AND 7 AND p.target_date > ?
+              AND p.horizon_days IN (1, 2, 3, 4, 5, 6, 7, 14, 21, 28)
+              AND p.target_date > ?
               AND p.pred_low80 > 0 AND p.pred_price >= p.pred_low80
               AND p.pred_high80 >= p.pred_price
             ORDER BY p.target_date, p.created_at DESC NULLS LAST, p.horizon_days
             """, (row, index) -> new ForecastPoint(
                 row.getObject("target_date", LocalDate.class), row.getBigDecimal("pred_price"),
                 row.getBigDecimal("pred_low80"), row.getBigDecimal("pred_high80"),
-                row.getObject("base_date", LocalDate.class)),
+                row.getObject("base_date", LocalDate.class), row.getInt("horizon_days")),
             commodity.seriesId(), commodity.seriesId(), latest.date());
 
+        List<PricePoint> dailyHistory = history.subList(Math.max(0, history.size() - 30), history.size());
+        Series day = new Series(dailyHistory,
+            forecast.stream().filter(point -> point.horizonDays() <= 7).toList());
+        Series week = new Series(sampleHistory(history, 7, 8),
+            forecast.stream().filter(point -> point.horizonDays() % 7 == 0).toList());
+        Series month = new Series(sampleHistory(history, 28, 6),
+            forecast.stream().filter(point -> point.horizonDays() == 28).toList());
+
         return new Product(commodity.id(), commodity.name(), 1, latest.price(), change,
-            latest.date(), Map.of("day", new Series(history, forecast)));
+            latest.date(), Map.of("day", day, "week", week, "month", month));
+    }
+
+    // Each sample is an observed daily price on or before its chart date threshold.
+    private List<PricePoint> sampleHistory(List<PricePoint> history, int stepDays, int maxPoints) {
+        List<PricePoint> samples = new ArrayList<>();
+        LocalDate threshold = history.get(history.size() - 1).date();
+        for (int i = history.size() - 1; i >= 0 && samples.size() < maxPoints; i--) {
+            PricePoint point = history.get(i);
+            if (!point.date().isAfter(threshold)) {
+                samples.add(point);
+                threshold = point.date().minusDays(stepDays);
+            }
+        }
+        Collections.reverse(samples);
+        return samples;
     }
 
     private record Commodity(long seriesId, String name, String id) {}
     public record PricePoint(LocalDate date, BigDecimal price) {}
     public record ForecastPoint(LocalDate date, BigDecimal price, BigDecimal low,
-                                BigDecimal high, LocalDate baseDate) {}
+                                BigDecimal high, LocalDate baseDate, int horizonDays) {}
     public record Series(List<PricePoint> history, List<ForecastPoint> forecast) {}
     public record Product(String id, String name, int kg, BigDecimal price, BigDecimal change,
                           LocalDate actualDate, Map<String, Series> series) {}
