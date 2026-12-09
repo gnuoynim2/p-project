@@ -147,6 +147,24 @@
 .ap-navrow .market-nav { margin-bottom: 0; }
 .ap-navrow .fh-asof { margin-left: 0; }
 
+/* 계정 목록을 서버와 주고받지 못했을 때, 로그인이 만료됐을 때 */
+.ap-banner {
+  margin-bottom: 24px;
+  padding: 8px 12px 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  border: 1px solid var(--fh-line);
+  border-left: 4px solid var(--fh-ink);
+  border-radius: 8px;
+}
+.ap-banner.is-error { border-color: var(--fh-up); }
+.ap-banner-text { flex: 1 1 32em; padding: 6px 0; font-size: 14px; line-height: 22px; color: var(--fh-muted); }
+.ap-banner-text strong { color: var(--fh-ink); font-weight: 700; }
+.ap-banner.is-error .ap-banner-text strong { color: var(--fh-up); }
+.ap-loading { padding: 36px 0 8px; border-top: 1px solid var(--fh-rule); font-size: 15px; line-height: 24px; color: var(--fh-muted); }
+
 /* 품목 화면의 즐겨찾기·장바구니 버튼 */
 .fh-forecast-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .ap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

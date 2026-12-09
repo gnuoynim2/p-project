@@ -4,7 +4,7 @@ import { useSession } from './auth';
 import { compare, dayName, int, labelContext } from './forecastLabels';
 import { MinusIcon, PlusIcon } from './icons';
 import { won } from './marketData';
-import { MAX_QTY, addToCart, removeFromCart, setCartQty, useLists } from './userLists';
+import { MAX_QTY, addToCart, removeFromCart, setCartQty, useLists, useSyncState } from './userLists';
 
 const DAY_MS = 86400000;
 const time = iso => Date.parse(iso.slice(0, 10) + 'T00:00:00Z');
@@ -91,6 +91,7 @@ function AddItem({ products, cart }) {
 export default function CartPage({ dashboard, catalog }) {
   const { cart } = useLists();
   const current = useSession();
+  const sync = useSyncState();
   const ctx = labelContext(dashboard.asOf);
   const products = new Map(dashboard.products.map(product => [product.id, product]));
   const entries = new Map(catalog.map(entry => [entry.id, entry]));
@@ -127,7 +128,9 @@ export default function CartPage({ dashboard, catalog }) {
         )}
       </div>
 
-      {lines.length === 0 ? (
+      {lines.length === 0 && sync.status === 'loading' ? (
+        <p className="ap-loading" role="status">계정에 저장한 장바구니를 불러오는 중이에요.</p>
+      ) : lines.length === 0 ? (
         <div className="ap-empty">
           <p className="ap-empty-title">장바구니가 비어 있어요.</p>
           <p>아래에서 품목을 고르거나, 품목 화면의 장바구니에 담기 버튼을 눌러 주세요.</p>
