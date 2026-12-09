@@ -82,6 +82,8 @@ export default function ForecastChart({ period, history, forecast, selected, onS
     return Math.max(0, Math.min(n - 1, Math.round((vx - L) / (W - L - R) * (n - 1))));
   }
 
+  const futureLabel = `앞으로 ${forecast.length}${unit} 예측과 범위`;
+  const futureFits = W - R - (x(last) + 12) >= futureLabel.length * 13;
   const axisText = i => i === last ? ctx.baseShort
     : i < last ? axisName(period, history[i].date) : axisName(period, forecast[i - last - 1].date);
   const label = `${name} 가격 그래프. ${ctx.baseWord} ${won(history[last].price)}, 선택한 예측 ${won(sel.price)}, `
@@ -99,7 +101,9 @@ export default function ForecastChart({ period, history, forecast, selected, onS
       <path className="fh-actual" d={g.actual} />
       <path className="fh-predicted" d={g.predicted} />
       <text className="fh-zone" x={L} y={22}>최근 {history.length}{unit} 실제 가격</text>
-      <text className="fh-zone fh-zone-future" x={x(last) + 12} y={22}>앞으로 {forecast.length}{unit} 예측과 범위</text>
+      {/* A short forecast (one day on the map pages) leaves little room on the right: end the label at the edge. */}
+      <text className="fh-zone fh-zone-future" x={futureFits ? x(last) + 12 : W - R} y={22}
+        textAnchor={futureFits ? 'start' : 'end'}>{futureLabel}</text>
       <circle className="fh-dot-base" cx={x(last)} cy={y(history[last].price)} r={5} />
       <circle className="fh-dot" cx={selX} cy={y(sel.price)} r={6} />
       <rect className="fh-tag" x={tagX} y={tagY} width={tagW} height={TAG_H} rx={4} />
