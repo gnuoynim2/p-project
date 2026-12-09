@@ -21,6 +21,15 @@ public class DashboardController {
         "onion", List.of(new ExampleForecast(18512, 17366, 19658, 15), new ExampleForecast(17918, 16440, 19396, 15))
     );
 
+    private static final List<DemoProduct> DEMO_PRODUCTS = List.of(
+        new DemoProduct("pork", "돼지", 1, 5240, 1.2, .06),
+        new DemoProduct("chicken", "닭", 1, 2980, -.8, -.03),
+        new DemoProduct("beef", "소", 1, 19600, .4, .03),
+        new DemoProduct("mackerel", "고등어", 10, 48000, -2.6, -.07),
+        new DemoProduct("squid", "오징어", 8, 112000, 3.3, .1),
+        new DemoProduct("flatfish", "광어", 1, 17500, 1.9, .05)
+    );
+
     private final JdbcTemplate jdbc;
 
     public DashboardController(JdbcTemplate jdbc) {
@@ -47,8 +56,51 @@ public class DashboardController {
             .toList();
         LocalDate asOf = products.stream().map(Product::actualDate)
             .max(LocalDate::compareTo).orElse(null);
-        return new Dashboard(asOf, products, "KAMIS 도매가 (원/kg) · 월별 2·3개월은 예시 데이터");
+        List<Product> displayProducts = new ArrayList<>(products);
+        if (asOf != null) {
+            for (DemoProduct demo : DEMO_PRODUCTS) {
+                displayProducts.add(new Product(demo.id(), demo.name(), demo.kg(),
+                    BigDecimal.valueOf(demo.price()), BigDecimal.valueOf(demo.change()),
+                    asOf, Map.of(
+                        "day", demoSeries(demo, asOf, 1, 14, 7, 1),
+                        "week", demoSeries(demo, asOf, 7, 8, 4, 1.23),
+                        "month", demoSeries(demo, asOf, 0, 6, 3, 1.48))));
+            }
+        }
+        return new Dashboard(asOf, displayProducts, "KAMIS 도매가 (원/kg) · 축산·수산과 농산 월별 2·3개월는 예시 데이터");
     }
+
+    // Same sample series as main/frontend-v2/src/marketData.js, anchored to the dashboard date.
+    private static Series demoSeries(DemoProduct demo, LocalDate asOf, int stepDays,
+                                     int historyCount, int forecastCount, double trendFactor) {
+        List<PricePoint> history = new ArrayList<>();
+        for (int index = 0; index < historyCount; index++) {
+            int offset = index - historyCount + 1;
+            double movement = Math.sin(index * 1.72) * .022 + Math.cos(index * .68) * .037;
+            double price = offset == 0 ? demo.price() : offset == -1 && stepDays == 1
+                ? demo.price() / (1 + demo.change() / 100)
+                : demo.price() * (1 + movement + (double) offset / historyCount
+                    * (demo.trend() < 0 ? -.105 : .08));
+            history.add(new PricePoint(demoDate(asOf, offset, stepDays), BigDecimal.valueOf(Math.round(price))));
+        }
+        List<ForecastPoint> forecast = new ArrayList<>();
+        for (int index = 0; index < forecastCount; index++) {
+            double progress = (double) (index + 1) / forecastCount;
+            long price = Math.round(demo.price() * (1 + demo.trend() * progress * trendFactor
+                + Math.sin(index * 1.3) * .014));
+            double range = demo.price() * (.025 + .052 * progress);
+            forecast.add(new ForecastPoint(demoDate(asOf, index + 1, stepDays),
+                BigDecimal.valueOf(price), BigDecimal.valueOf(Math.round(price - range)),
+                BigDecimal.valueOf(Math.round(price + range)), null, null));
+        }
+        return new Series(history, forecast);
+    }
+
+    private static LocalDate demoDate(LocalDate asOf, int offset, int stepDays) {
+        return stepDays == 0 ? asOf.plusMonths(offset) : asOf.plusDays((long) offset * stepDays);
+    }
+
+    private record DemoProduct(String id, String name, int kg, int price, double change, double trend) {}
 
     private Product loadProduct(Commodity commodity) {
         List<PricePoint> history = jdbc.query("""
