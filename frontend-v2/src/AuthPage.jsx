@@ -75,7 +75,11 @@ export default function AuthPage({ mode, next }) {
       <div>
         <h2 id="ap-auth-title" className="ap-title">{signup ? '회원가입' : '로그인'}</h2>
         <p className="ap-lead">
-          {signup ? '가입하면 즐겨찾기와 장바구니를 계정에 저장할 수 있어요.' : '즐겨찾기와 장바구니를 계정에 저장해요.'}
+          {DEMO_AUTH
+            ? (signup ? '가입하면 즐겨찾기와 장바구니를 계정에 저장할 수 있어요.' : '즐겨찾기와 장바구니를 계정에 저장해요.')
+            : (signup
+              ? '가입하면 즐겨찾기와 장바구니가 계정에 저장돼요. 다른 컴퓨터에서 로그인해도 그대로 볼 수 있어요.'
+              : '로그인하면 계정에 저장한 즐겨찾기와 장바구니를 어느 브라우저에서든 볼 수 있어요.')}
         </p>
       </div>
       {moving && (

@@ -1,9 +1,9 @@
 import React from 'react';
 import SearchBox from './SearchBox';
 import { BasketIcon, StarIcon } from './icons';
-import { logOut, useSession } from './auth';
+import { dismissAuthNotice, logOut, useAuthNotice, useSession } from './auth';
 import { dayName } from './forecastLabels';
-import { useLists } from './userLists';
+import { retrySync, useLists, useSyncState } from './userLists';
 
 // Header (search, favorites, cart, account) and the screen tabs, around every page.
 export default function AppShell({ route, hash, asOf, demo, catalog, children }) {
@@ -49,6 +49,7 @@ export default function AppShell({ route, hash, asOf, demo, catalog, children })
       </header>
 
       <main className="fh-main">
+        <AccountBanner loginHref={onAuthPage ? null : '#login' + authQuery} />
         <div className="ap-navrow">
           <nav className="market-nav" aria-label="화면 선택">
             <a href="#heatmap" aria-current={here('map')}>시세 지도</a>
@@ -65,4 +66,34 @@ export default function AppShell({ route, hash, asOf, demo, catalog, children })
       </main>
     </div>
   );
+}
+
+// Trouble between this browser and the account's lists on the backend, said above every page.
+function AccountBanner({ loginHref }) {
+  const notice = useAuthNotice();
+  const sync = useSyncState();
+  if (sync.status === 'load-failed' || sync.status === 'save-failed') {
+    const loading = sync.status === 'load-failed';
+    return (
+      <div className="ap-banner is-error" role="alert">
+        <p className="ap-banner-text">
+          <strong>{loading ? '계정의 즐겨찾기와 장바구니를 불러오지 못했어요.' : '바꾼 내용을 계정에 저장하지 못했어요.'}</strong>
+          {loading ? ' ' : ' 이 브라우저에는 남아 있어요. '}{sync.message}
+        </p>
+        <button type="button" className="ap-chip" onClick={retrySync}>다시 시도</button>
+      </div>
+    );
+  }
+  if (notice === 'expired') {
+    return (
+      <div className="ap-banner" role="status">
+        <p className="ap-banner-text">
+          <strong>로그인이 만료됐어요.</strong> 다시 로그인하면 계정에 저장한 즐겨찾기와 장바구니가 보여요.
+        </p>
+        {loginHref && <a className="ap-chip" href={loginHref}>로그인</a>}
+        <button type="button" className="ap-text-button" onClick={dismissAuthNotice}>닫기</button>
+      </div>
+    );
+  }
+  return null;
 }

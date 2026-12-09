@@ -28,7 +28,7 @@ npm run dev
 
 - 품목 화면 제목 옆의 즐겨찾기, 장바구니에 담기 버튼으로 넣습니다. 장바구니는 예측 화면 품목만 담을 수 있습니다. 일주일·한 달 뒤 예측이 있어야 하기 때문입니다.
 - 로그인하지 않아도 쓸 수 있고, 이 브라우저(localStorage)에 저장됩니다. 로그인하면 그때까지 담은 것이 계정으로 옮겨집니다.
-- 저장 키는 `gallaemallae.lists.<user_key>`이고, user_key는 `guest:<브라우저 UUID>` 또는 `user:<계정 id>`입니다. DB의 `watchlist`(user_key, item_id)와 `menu`·`menu_ingredient`(장바구니를 메뉴 하나로)에 같은 키로 옮기면 됩니다. 서버에 저장하는 API는 아직 없습니다.
+- 백엔드에 연결하면(아래 **서버 연결**) 계정마다 서버에 저장되어, 다른 브라우저·다른 컴퓨터에서 로그인해도 같은 목록이 보입니다.
 
 ### 장바구니 금액
 
@@ -40,16 +40,37 @@ npm run dev
 
 ## 로그인·회원가입
 
-`VITE_API_URL`이 없으면 **예시 로그인**입니다. 계정이 이 브라우저에만 저장되고(비밀번호는 SHA-256 해시), 화면에도 그렇게 안내합니다. 보안 기능이 아니니 실제 서비스에는 쓰지 마세요.
+`VITE_API_URL`이 없으면 **예시 로그인**입니다. 계정과 목록이 이 브라우저에만 저장되고(비밀번호는 SHA-256 해시), 화면에도 그렇게 안내합니다. 보안 기능이 아니니 실제 서비스에는 쓰지 마세요. `preview.html`도 예시 로그인으로 만들어집니다.
 
-`.env.local`에 `VITE_API_URL=http://localhost:8080`처럼 백엔드 주소를 넣으면 아래 API를 호출합니다. 백엔드에 이 API를 만들면 됩니다.
+## 서버 연결
+
+팀 백엔드(`backend/`, Spring Boot)의 계정 API를 씁니다. 백엔드 실행 방법은 `backend/README.md`에 있습니다.
+
+1. 백엔드를 켭니다 (기본 `http://localhost:8080`).
+2. 이 폴더에 `.env.local` 파일을 만들고 한 줄을 넣습니다. 이 파일은 git에 올라가지 않습니다.
+   ```
+   VITE_API_URL=http://localhost:8080
+   ```
+3. `npm run dev`로 열고, 주소창의 주소(`http://localhost:5173`)로 들어갑니다. 백엔드는 이 주소에서 오는 요청만 받습니다. 다른 주소에서 열려면 백엔드의 `app.cors.allowed-origins`에 그 주소를 더합니다.
 
 | 요청 | 본문 | 성공 응답 |
 | --- | --- | --- |
-| `POST /api/auth/signup` | `{ name, email, password }` | `{ user: { id, name, email }, token }` |
-| `POST /api/auth/login` | `{ email, password }` | 위와 같음 |
+| `POST /api/auth/signup` | `{ name, email, password }` | 201 `{ user: { id, name, email }, token }` |
+| `POST /api/auth/login` | `{ email, password }` | 200, 위와 같음 |
+| `POST /api/auth/logout` | 없음 | 204 |
+| `GET /api/auth/me` | 없음 | `{ user }` |
+| `GET /api/me/lists` | 없음 | `{ favorites: ["cabbage"], cart: [{ id: "pork", qty: 5 }] }` |
+| `PUT /api/me/favorites` | `{ favorites: [...] }` (목록 전체) | 저장된 두 목록 |
+| `PUT /api/me/cart` | `{ cart: [{ id, qty }] }` (목록 전체) | 저장된 두 목록 |
 
-이미 가입한 이메일은 409, 이메일·비밀번호가 틀리면 401로 응답하면 화면에 알맞은 안내가 나옵니다. 토큰은 localStorage의 `gallaemallae.session`에 저장됩니다.
+로그인 뒤의 요청에는 `Authorization: Bearer <token>`을 붙입니다. 토큰은 localStorage의 `gallaemallae.session`에 있습니다. 오류는 `{ message }`로 오고, 화면에 그 문장을 그대로 보여 줍니다 (409 이미 가입한 이메일, 401 로그인 필요·비밀번호 틀림, 400 잘못된 값).
+
+화면이 하는 일 (`src/userLists.js`)
+
+- 로그인할 때, 페이지를 열 때, 창으로 다시 돌아올 때 서버의 목록을 가져옵니다. 그 전까지는 이 브라우저에 남겨 둔 복사본을 보여 줍니다.
+- 바꾸면 화면에 바로 보이고, 0.3초 뒤 그 목록 전체를 서버에 보냅니다. 같은 목록을 두 곳에서 바꾸면 나중에 저장한 쪽이 남습니다.
+- 저장하지 못하면 화면 위에 알림과 **다시 시도** 버튼이 나옵니다. 바꾼 내용은 이 브라우저에 남아 있다가, 다시 시도하거나 인터넷이 다시 연결되거나 다음에 페이지를 열 때 서버로 갑니다.
+- 로그아웃하면 남은 변경을 보낸 뒤 서버의 토큰을 지우고, 이 브라우저의 계정 복사본도 지웁니다. 서버가 토큰을 받지 않으면(30일 동안 안 쓴 로그인, DB를 지운 경우) 로그인이 만료됐다고 알려 줍니다.
 
 ## 파일
 
@@ -61,7 +82,7 @@ npm run dev
 | src/ForecastHome.jsx, ForecastChart.jsx | 예측 화면과 그래프 |
 | src/SearchBox.jsx, catalog.js | 검색창, 검색할 품목 목록과 별칭 |
 | src/FavoritesPage.jsx, CartPage.jsx, ItemActions.jsx | 즐겨찾기, 장바구니, 품목 화면의 두 버튼 |
-| src/AuthPage.jsx, auth.js | 로그인·회원가입 화면과 계정 처리 |
-| src/userLists.js, store.js | 즐겨찾기·장바구니 저장, 공통 저장소 |
+| src/AuthPage.jsx, auth.js | 로그인·회원가입 화면, 계정 처리와 백엔드 요청 |
+| src/userLists.js, store.js | 즐겨찾기·장바구니 저장과 서버 동기화, 공통 저장소 |
 | src/categories.js | 예측 화면의 분류와 품목 순서 |
 | src/forecastHome.css, pages.css, tiles.css | 스타일 |

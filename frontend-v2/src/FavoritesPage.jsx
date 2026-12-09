@@ -3,11 +3,12 @@ import { CartButton, FavoriteButton } from './ItemActions';
 import { useSession } from './auth';
 import { dailyChange } from './forecastLabels';
 import { won } from './marketData';
-import { useLists } from './userLists';
+import { useLists, useSyncState } from './userLists';
 
 export default function FavoritesPage({ catalog }) {
   const { favorites } = useLists();
   const current = useSession();
+  const sync = useSyncState();
   // Rows stay in place until the page is left, so a mistaken click on the star can be undone.
   const [shown, setShown] = useState(favorites);
   useEffect(() => {
@@ -29,7 +30,9 @@ export default function FavoritesPage({ catalog }) {
         )}
       </div>
 
-      {rows.length === 0 ? (
+      {rows.length === 0 && sync.status === 'loading' ? (
+        <p className="ap-loading" role="status">계정에 저장한 즐겨찾기를 불러오는 중이에요.</p>
+      ) : rows.length === 0 ? (
         <div className="ap-empty">
           <p className="ap-empty-title">아직 즐겨찾기한 품목이 없어요.</p>
           <p>품목을 검색하거나 시세 지도에서 고른 뒤, 품목 화면의 즐겨찾기 버튼을 누르면 여기에 모여요.</p>
