@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { won } from './marketData';
-import { PERIOD_UNITS, axisName, dayName, int, spanName } from './forecastLabels';
+import { PERIOD_UNITS, axisName, dayName, int } from './forecastLabels';
 
 // Drawing box in viewBox units. The SVG scales to the column width.
 const W = 1000, H = 340, L = 58, R = 12, T = 44, B = 34;
@@ -68,8 +68,8 @@ export default function ForecastChart({ period, history, forecast, selected, onS
       y: y(point.price),
       bx: hx + 14 + TIP_W > W - R ? hx - 14 - TIP_W : hx + 14,
       title: future
-        ? `${spanName(period, point.date, ctx)} 예측`
-        : hov === last ? `${ctx.live ? '오늘, ' : ''}${dayName(ctx.asOf)}` : spanName(period, point.date, ctx),
+        ? `${dayName(point.date)} 예측`
+        : hov === last ? `${ctx.live ? '오늘, ' : ''}${dayName(ctx.asOf)}` : dayName(point.date),
       price: won(point.price),
       note: future ? `범위 ${int(point.low)}~${won(point.high)}` : hov === last ? '기준 도매가' : '실제 가격',
     };
@@ -85,7 +85,7 @@ export default function ForecastChart({ period, history, forecast, selected, onS
   const futureLabel = `앞으로 ${forecast.length}${unit} 예측과 범위`;
   const futureFits = W - R - (x(last) + 12) >= futureLabel.length * 13;
   const axisText = i => i === last ? ctx.baseShort
-    : i < last ? axisName(period, history[i].date) : axisName(period, forecast[i - last - 1].date);
+    : i < last ? axisName(history[i].date) : axisName(forecast[i - last - 1].date);
   const label = `${name} 가격 그래프. ${ctx.baseWord} ${won(history[last].price)}, 선택한 예측 ${won(sel.price)}, `
     + `범위 ${int(sel.low)}~${won(sel.high)}.`;
 
