@@ -27,3 +27,24 @@
 .mt-rank-link:hover { background: var(--fh-hover); }
 .mt-rank-link:focus-visible { outline: 3px solid var(--fh-focus); outline-offset: 2px; }
 .mt-map-title { margin: 0 0 8px; font-size: 17px; font-weight: 700; line-height: 24px; }
+
+.mt-tools,.mt-pager {display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.mt-tools {justify-content:space-between;margin:16px 0 8px}
+.mt-tools .fh-categories {margin:0}
+.mt-pager {font-size:14px;font-variant-numeric:tabular-nums;color:var(--fh-muted)}
+.mt-pager button {min-height:40px;padding:4px 12px;border:1px solid var(--fh-line);border-radius:4px;background:var(--fh-paper);cursor:pointer}
+.mt-pager button:disabled {opacity:.45;cursor:default}
+.mt-paged {grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mt-paged .market-tile {grid-column:auto;min-height:108px;gap:8px;padding:12px}
+.mt-rankings {margin-top:16px;border-top:1px solid var(--fh-rule)}
+.mt-rankings summary {padding:12px 0;cursor:pointer;font-weight:600}
+.mt-rankings .mt-movers-group {margin:8px 0 16px;gap:16px}
+.mt-empty {padding:16px 0}
+@media(max-width:700px){.mt-paged{grid-template-columns:repeat(2,minmax(0,1fr))}.mt-paged .market-tile{min-height:96px}.mt-tools{gap:4px 16px}.mt-pager{gap:8px}}
+
+.mt-groups{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px}
+.mt-groups button{display:inline-flex;align-items:baseline;gap:8px;padding:8px 16px;background:var(--fh-paper);border:1px solid var(--fh-line);border-radius:4px;color:var(--fh-ink);cursor:pointer;font-weight:600}
+.mt-groups button[aria-pressed=true]{background:var(--fh-ink);color:white;border-color:var(--fh-ink)}
+.mt-groups small{font-size:12px;font-variant-numeric:tabular-nums}.mt-group-title{display:flex;align-items:baseline;gap:16px}.mt-group-title h3{margin:0;font-size:20px}.mt-group-title small{color:var(--fh-muted)}.mt-group-title+.mt-tools{margin-top:4px}
+.mt-variety{display:block;line-height:1.4;font-size:13px}.mt-name b{line-height:1.25}.mt-groups button:focus-visible{outline:3px solid var(--fh-focus);outline-offset:2px}
+@media(max-width:700px){.mt-groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0 16px}.mt-groups button{justify-content:center;padding:8px 0;gap:4px;font-size:13px}.mt-groups small{font-size:11px}.mt-variety{font-size:12px}}
