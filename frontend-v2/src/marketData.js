@@ -7,7 +7,6 @@ export const asOf = localDate();
 export const periods = {
   day: { label: '일', length: 7, step: 1, past: 14, summary: '향후 7일' },
   week: { label: '주', length: 4, step: 7, past: 8, summary: '향후 4주' },
-  month: { label: '월', length: 3, past: 6, summary: '향후 3개월' },
 };
 // Demo items: the 10 농산물 on the price map. Prices are a box of `kg` and match the map's
 // latest price per kg (src/teamForecasts.json), so a map tile and its forecast screen agree.
@@ -41,15 +40,7 @@ export const percent = value => `${value > 0 ? '+' : ''}${value.toFixed(1)}%`;
 
 function dateAt(offset, period) {
   const date = new Date(asOf + 'T00:00:00Z');
-  if (period.step) date.setUTCDate(date.getUTCDate() + period.step * offset);
-  else {
-    // Clamp to the month's last day so Nov 30 + 3 months is Feb 28, not Mar 2.
-    const day = date.getUTCDate();
-    date.setUTCDate(1);
-    date.setUTCMonth(date.getUTCMonth() + offset);
-    const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-    date.setUTCDate(Math.min(day, lastDay));
-  }
+  date.setUTCDate(date.getUTCDate() + period.step * offset);
   return date.toISOString().slice(0, 10);
 }
 export const shortDate = date => date.slice(5).replace('-', '.');
@@ -66,7 +57,7 @@ export function getSeries(product, key) {
   });
   const forecast = Array.from({ length: period.length }, (_, index) => {
     const progress = (index + 1) / period.length;
-    const value = Math.round(price * (1 + trend * progress * (key === 'day' ? 1 : key === 'week' ? 1.23 : 1.48) + Math.sin(index * 1.3) * .014));
+    const value = Math.round(price * (1 + trend * progress * (key === 'day' ? 1 : 1.23) + Math.sin(index * 1.3) * .014));
     const range = price * (.025 + .052 * progress);
     return { date: dateAt(index + 1, period), price: value, low: Math.round(value - range), high: Math.round(value + range) };
   });

@@ -10,11 +10,11 @@ const DAY_MS = 86400000;
 const time = iso => Date.parse(iso.slice(0, 10) + 'T00:00:00Z');
 
 // The forecast closest to asOf + days. The weekly series goes first: its points match
-// the backend's 7·14·28-day horizons.
+// the backend's 7·14·21·28-day horizons. 한 달 뒤 is the 28-day (4주 뒤) forecast.
 function pointNear(product, asOf, days, tolerance) {
   const target = time(asOf) + days * DAY_MS;
   let best = null;
-  for (const key of ['week', 'day', 'month']) {
+  for (const key of ['week', 'day']) {
     for (const point of product.series?.[key]?.forecast ?? []) {
       const gap = Math.abs(time(point.date) - target) / DAY_MS;
       if (gap <= tolerance && (!best || gap < best.gap)) best = { point, gap };

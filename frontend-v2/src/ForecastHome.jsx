@@ -11,7 +11,6 @@ export { CATEGORIES };
 const PERIODS = [
   { id: 'day', label: '일별' },
   { id: 'week', label: '주별' },
-  { id: 'month', label: '월별' },
 ];
 
 function groupProducts(products) {
@@ -126,7 +125,7 @@ export default function ForecastHome({ dashboard, initialItemId, missingName = n
 
       <div className="fh-notes">
         <p>가격은 도매가를 1kg으로 환산한 값이에요.</p>
-        <p>주별·월별 값도 평균이 아니라 그 날짜 하루의 가격이에요.</p>
+        <p>주별 값도 평균이 아니라 그 날짜 하루의 가격이에요.</p>
         <p>예측 범위는 모델이 예상한 가격의 폭이고, 실제 가격은 이 범위를 벗어날 수 있어요.</p>
         {Number.isFinite(product.mape) && <p>최근 예측의 평균 오차는 {product.mape.toFixed(1)}%예요.</p>}
         {typeof dashboard.source === 'string' && dashboard.source !== '' && <p>도매가 출처: {dashboard.source}</p>}

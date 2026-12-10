@@ -4,7 +4,7 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const DAY_MS = 86400000;
 const parse = iso => new Date(iso.slice(0, 10) + 'T00:00:00Z');
 
-export const PERIOD_UNITS = { day: '일', week: '주', month: '개월' };
+export const PERIOD_UNITS = { day: '일', week: '주' };
 export const int = value => number(Math.round(value));
 
 // The viewer's calendar date, so "오늘" and "내일" follow their clock.
@@ -31,18 +31,11 @@ export function dayName(iso) {
   return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${WEEKDAYS[d.getUTCDay()]})`;
 }
 
-// The same day `months` calendar months later, kept inside the month (1월 31일 + 1달 = 2월 28일).
-function addMonths(d, months) {
-  const first = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1);
-  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months + 1, 0)).getUTCDate();
-  return new Date(first + (Math.min(d.getUTCDate(), lastDay) - 1) * DAY_MS);
-}
-
-// Every point, daily, weekly or monthly, is the price of one day, never an average.
-// Daily points are named from the viewer's today (내일, 3일 뒤). Weekly and monthly
-// points are named from the base date, as the model counts them: 1주 뒤 is asOf + 7 days,
-// 1달 뒤 the same day a month after asOf, and 28 days is 4주 뒤. When the base date is not
-// today the name says so (12.9 기준 1주 뒤), so it does not clash with the daily names.
+// Every point, daily or weekly, is the price of one day, never an average.
+// Daily points are named from the viewer's today (내일, 3일 뒤). Weekly points are named
+// from the base date, as the model counts them: 1주 뒤 is asOf + 7 days, 4주 뒤 asOf + 28.
+// When the base date is not today the name says so (12.9 기준 1주 뒤), so it does not
+// clash with the daily names.
 export function relativeName(period, iso, ctx) {
   const d = parse(iso);
   if (period === 'day') {
@@ -52,18 +45,14 @@ export function relativeName(period, iso, ctx) {
     if (days === 2) return '모레';
     return days > 0 ? `${days}일 뒤` : `${-days}일 전`;
   }
-  const name = horizonName(period, d, parse(ctx.asOf));
+  const name = horizonName(d, parse(ctx.asOf));
   return ctx.live ? name : `${ctx.baseShort} 기준 ${name}`;
 }
 
-// How far a weekly or monthly point is from the base date: 1주 뒤, 1달 뒤, else days.
-function horizonName(period, d, base) {
+// How far a weekly point is from the base date: 1주 뒤, else days.
+function horizonName(d, base) {
   const days = Math.round((d - base) / DAY_MS);
   if (days <= 0) return days === 0 ? '기준일' : `${-days}일 전`;
-  if (period === 'month') {
-    const months = (d.getUTCFullYear() - base.getUTCFullYear()) * 12 + d.getUTCMonth() - base.getUTCMonth();
-    if (months > 0 && addMonths(base, months).getTime() === d.getTime()) return `${months}달 뒤`;
-  }
   return days % 7 === 0 ? `${days / 7}주 뒤` : `${days}일 뒤`;
 }
 
