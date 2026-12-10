@@ -13,7 +13,7 @@ npm run dev
 
 | 주소 | 화면 |
 | --- | --- |
-| `#heatmap` (기본) | 시세 지도. 팀 검증 자료(`src/teamForecasts.json`)의 10개 품목. 타일을 누르면 그 품목의 예측 화면으로 갑니다 |
+| `#heatmap` (기본) | 시세 지도. 위에 상승률 높은 순·하락률 높은 순 두 줄(각 10개까지), 그 아래 지도. 팀 검증 자료(`src/teamForecasts.json`)의 10개 품목이고, 누르면 그 품목의 예측 화면으로 갑니다 |
 | `#forecast`, `#forecast/item/<id>` | 농산물 예측 (일별·주별·월별). 예전 주소 `#heatmap/item/<id>`도 여기로 옵니다 |
 | `#favorites` | 즐겨찾기 목록 |
 | `#cart` | 장바구니 |
@@ -33,6 +33,12 @@ npm run dev
 ## 검색
 
 머리말의 검색창에서 품목 이름, 다른 이름(김장배추, 마늘, 고추 등), 초성(ㅂㅊ → 배추)으로 찾습니다. 다른 이름은 `src/catalog.js`의 `ALIASES`에 추가합니다. 검색 결과와 지도 타일은 모두 예측 화면으로 엽니다.
+
+## 옆으로 끄는 줄
+
+예측 화면의 품목과 시세 지도의 상승·하락 순위는 줄을 바꾸지 않고 한 줄로 놓습니다 (`src/DragRow.jsx`). 화면보다 길면 마우스로 끌거나, 트랙패드·Shift+휠로 밀거나, Tab으로 넘기면 옆으로 움직이고, 아래 막대가 전체 가운데 지금 보이는 곳을 보여 줍니다. 막대를 끌거나 눌러도 움직입니다. 다 들어가면 막대가 나오지 않습니다. 끌다가 놓은 자리의 품목은 눌리지 않습니다.
+
+시세 지도의 두 줄에는 직전 관측일보다 실제로 오른 품목과 내린 품목만 들어가고(변동 없는 품목은 빠짐), 많이 움직인 순서로 10개까지 보여 줍니다.
 
 ## 품목
 
@@ -94,7 +100,8 @@ npm run dev
 | --- | --- |
 | src/MarketBoard.jsx | 진입점. 데이터 불러오기와 주소별 화면 고르기 |
 | src/AppShell.jsx | 머리말(검색, 즐겨찾기, 장바구니, 계정)과 화면 탭 |
-| src/MarketTiles.jsx | 시세 지도 |
+| src/MarketTiles.jsx | 시세 지도 (상승·하락 순위 두 줄과 지도) |
+| src/DragRow.jsx | 옆으로 끄는 줄과 위치 막대 |
 | src/ForecastHome.jsx, ForecastChart.jsx | 예측 화면과 그래프 |
 | src/SearchBox.jsx, catalog.js | 검색창, 검색할 품목 목록과 별칭 |
 | src/FavoritesPage.jsx, CartPage.jsx, ItemActions.jsx | 즐겨찾기, 장바구니, 품목 화면의 두 버튼 |

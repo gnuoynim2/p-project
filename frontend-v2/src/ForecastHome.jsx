@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import DragRow from './DragRow';
 import ForecastChart from './ForecastChart';
 import { CartButton, FavoriteButton } from './ItemActions';
 import { CATEGORIES } from './categories';
@@ -61,7 +62,7 @@ export default function ForecastHome({ dashboard, initialItemId, missingName = n
         </div>
       )}
 
-      <div className="fh-items" role="group" aria-label={`${category.name} 품목`}>
+      <DragRow className="fh-items" role="group" aria-label={`${category.name} 품목`} activeKey={product.id}>
         {category.items.map(item => {
           const daily = dailyChange(item.change);
           return (
@@ -73,7 +74,7 @@ export default function ForecastHome({ dashboard, initialItemId, missingName = n
             </button>
           );
         })}
-      </div>
+      </DragRow>
 
       <section className="fh-forecast" aria-labelledby="fh-forecast-title">
         <div className="fh-forecast-top">

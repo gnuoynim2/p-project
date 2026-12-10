@@ -147,6 +147,54 @@
 .ap-navrow .market-nav { margin-bottom: 0; }
 .ap-navrow .fh-asof { margin-left: 0; }
 
+/* 옆으로 끄는 줄 (DragRow): 줄을 바꾸지 않고 넘치는 만큼 옆으로 민다.
+   아래 막대는 전체 줄 가운데 지금 보이는 곳. 이어지는 쪽 끝은 흐리게 해서 더 있다는 걸 보여 준다. */
+.ap-drag { min-width: 0; }
+.ap-drag-row {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  margin: 0 -8px;
+  padding: 8px;
+  user-select: none;
+}
+.ap-drag-row::-webkit-scrollbar { display: none; }
+.ap-drag-row > * { flex: 0 0 auto; }
+.ap-drag-row.can-scroll { cursor: grab; }
+.ap-drag.is-dragging, .ap-drag.is-dragging * { cursor: grabbing !important; }
+.ap-drag-row.more-after {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 72px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 72px), transparent);
+}
+.ap-drag-row.more-before {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 72px);
+  mask-image: linear-gradient(to right, transparent, #000 72px);
+}
+.ap-drag-row.more-before.more-after {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent);
+}
+.ap-drag-bar {
+  position: relative;
+  height: 4px;
+  margin-top: 12px;
+  border-radius: 2px;
+  background: var(--fh-rule);
+  cursor: pointer;
+  touch-action: none;
+}
+.ap-drag-bar::before { content: ''; position: absolute; inset: -10px 0; } /* 잡기 쉽게 위아래로 넓힌 자리 */
+.ap-drag-thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 24px;
+  border-radius: 2px;
+  background: var(--fh-ink);
+}
+
 /* 계정 목록을 서버와 주고받지 못했을 때, 로그인이 만료됐을 때 */
 .ap-banner {
   margin-bottom: 24px;
