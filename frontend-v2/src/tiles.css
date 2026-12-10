@@ -1,1 +1,29 @@
 .tile-board{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}.market-tile{grid-column:span 4;display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:16px;color:white;text-decoration:none;border-radius:4px;background:#465058}.market-tile:nth-child(n+7){grid-column:span 3}.market-tile:nth-child(-n+3){min-height:160px}.market-tile.gain{background:#803e4b}.market-tile.loss{background:#355982}.market-tile>div{position:relative}.market-tile b{font-size:20px}.market-tile strong{display:block;font-size:26px}.market-tile svg{width:24%;max-width:80px;position:absolute;right:0;bottom:0}.market-tile polyline{fill:none;stroke:white;stroke-width:1.5}.connected{float:right;font-size:12px}.market-nav{display:flex;gap:24px;margin-bottom:24px}.market-nav a{color:var(--fh-muted);font-weight:600;text-decoration:none}.market-nav a[aria-current]{color:var(--fh-ink);border-bottom:3px solid var(--fh-marker)}@media(max-width:700px){.tile-board{grid-template-columns:repeat(2,minmax(0,1fr))}.tile-board .market-tile{grid-column:auto;min-height:110px;padding:8px}.market-tile b{font-size:17px}.market-tile strong{font-size:22px}}
+
+/* 지도 위의 두 줄: 상승률 높은 순, 하락률 높은 순 (각 10개까지). 순위가 있는 목록이라 번호를 붙인다. */
+.mt-movers-group { margin: 28px 0 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.mt-movers { min-width: 0; } /* 줄이 넘치면 페이지가 아니라 줄 안에서 옆으로 밀리게 */
+.mt-movers-title { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; font-size: 17px; font-weight: 700; line-height: 24px; }
+.mt-movers-title span { font-size: 13px; }
+.mt-movers-empty { padding: 12px 0; font-size: 15px; line-height: 22px; color: var(--fh-muted); }
+.mt-rank { list-style: none; }
+.mt-rank-item { width: 196px; }
+.mt-rank-item + .mt-rank-item { border-left: 1px solid var(--fh-rule); }
+.mt-rank-link {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  column-gap: 8px;
+  padding: 10px 16px;
+  color: var(--fh-ink);
+  text-decoration: none;
+  border-radius: 4px;
+}
+.mt-rank-item:first-child .mt-rank-link { padding-left: 0; }
+.mt-rank-link > :not(.mt-rank-num) { grid-column: 2; }
+.mt-rank-num { grid-row: 1 / span 3; font-size: 22px; font-weight: 700; line-height: 30px; color: var(--fh-muted); }
+.mt-rank-name { font-size: 20px; font-weight: 700; line-height: 30px; letter-spacing: -0.02em; }
+.mt-rank-price { font-size: 15px; font-weight: 500; line-height: 22px; }
+.mt-rank-change { font-size: 13px; font-weight: 600; line-height: 18px; }
+.mt-rank-link:hover { background: var(--fh-hover); }
+.mt-rank-link:focus-visible { outline: 3px solid var(--fh-focus); outline-offset: 2px; }
+.mt-map-title { margin: 0 0 8px; font-size: 17px; font-weight: 700; line-height: 24px; }
