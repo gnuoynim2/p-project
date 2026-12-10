@@ -9,16 +9,13 @@ export const ALIASES = {
   leek: ['파'],
   garlic: ['마늘'],
   pepper: ['고추', '풋고추'],
-  pork: ['돼지고기', '돈육', '삼겹살'],
-  chicken: ['닭고기', '계육'],
-  beef: ['소고기', '쇠고기', '한우'],
-  flatfish: ['넙치'],
 };
 
 const CATEGORY_OF = Object.fromEntries(CATEGORIES.flatMap(category => category.itemIds.map(id => [id, category.name])));
 
-// Every item the app can show, once. Items on the forecast screen open there (they have
-// weekly and monthly forecasts and can go in the cart); the rest open their map page.
+// Every item the app can show, once. All of them open the forecast screen. Items the dashboard
+// has carry its price and can go in the cart; map items it lacks (a backend that has no model for
+// them yet) use the map's price, and the forecast screen says their forecast is not ready.
 export function buildCatalog(dashboard) {
   const entries = new Map();
   if (dashboard) {
@@ -45,7 +42,7 @@ export function buildCatalog(dashboard) {
       id: item.id,
       name: item.name,
       category: CATEGORY_OF[item.id] ?? '농산',
-      href: '#heatmap/item/' + item.id,
+      href: '#forecast/item/' + item.id,
       price: item.last.actual,
       priceLabel: labelContext(item.last.date).baseWord,
       change: item.change,

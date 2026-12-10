@@ -59,7 +59,7 @@ export default function SearchBox({ catalog }) {
             </li>
           )) : (
             <li className="ap-search-empty" role="option" aria-selected="false" aria-disabled="true">
-              ‘{query.trim()}’에 맞는 품목이 없어요. 배추, 돼지고기, 고등어처럼 품목 이름으로 찾아 보세요.
+              ‘{query.trim()}’에 맞는 품목이 없어요. 배추, 대파, 깐마늘처럼 농산물 이름으로 찾아 보세요.
             </li>
           )}
         </ul>

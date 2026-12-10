@@ -104,7 +104,9 @@ export default function CartPage({ dashboard, catalog }) {
       if (horizon.days === 0) return { price: product.price, low: product.price, high: product.price, date: dashboard.asOf };
       return pointNear(product, dashboard.asOf, horizon.days, horizon.tolerance);
     });
-    return { ...line, name: product?.name ?? entry?.name ?? line.id, category: entry?.category ?? '', href: entry?.href ?? '#forecast', prices };
+    // An item the app no longer lists (축산·수산 put in the cart before they were dropped).
+    const category = entry?.category ?? (product ? '' : '지금은 예측하지 않는 품목');
+    return { ...line, name: product?.name ?? entry?.name ?? line.id, category, href: entry?.href ?? '#forecast', prices };
   });
   const counted = lines.filter(line => line.prices.every(Boolean));
   const totals = HORIZONS.map((horizon, i) => {
