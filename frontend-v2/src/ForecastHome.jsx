@@ -2,31 +2,21 @@ import React, { useMemo, useState } from 'react';
 import DragRow from './DragRow';
 import ForecastChart from './ForecastChart';
 import { CartButton, FavoriteButton } from './ItemActions';
-import { CATEGORIES } from './categories';
+import { buildCategories } from './categories';
 import { won } from './marketData';
 import { compare, dailyChange, dayName, int, labelContext, relativeName } from './forecastLabels';
-
-export { CATEGORIES };
 
 const PERIODS = [
   { id: 'day', label: '일별' },
   { id: 'week', label: '주별' },
 ];
 
-function groupProducts(products) {
-  const byId = new Map(products.map(product => [product.id, product]));
-  const found = CATEGORIES
-    .map(category => ({ ...category, items: category.itemIds.map(id => byId.get(id)).filter(Boolean) }))
-    .filter(category => category.items.length > 0);
-  // None of the ids came back (a backend with other ids): show the first three products as one group.
-  return found.length ? found : [{ id: 'all', name: '전체', items: products.slice(0, 3) }];
-}
-
 // One forecast screen: item tabs, the chosen item's forecast, chart and date strip.
 // initialItemId opens a given item (map tiles and search results link to #forecast/item/<id>).
 // missingName: the item someone asked for has no forecast yet; say so above the first item.
 export default function ForecastHome({ dashboard, initialItemId, missingName = null }) {
-  const categories = useMemo(() => groupProducts(dashboard.products), [dashboard]);
+  const categories = useMemo(() => buildCategories(dashboard.products), [dashboard]);
+  const productCount = categories.reduce((sum, group) => sum + group.items.length, 0);
   const ctx = useMemo(() => labelContext(dashboard.asOf), [dashboard.asOf]);
   const opening = categories.find(group => group.items.some(item => item.id === initialItemId));
   const [categoryId, setCategoryId] = useState(opening?.id ?? categories[0].id);
@@ -48,7 +38,9 @@ export default function ForecastHome({ dashboard, initialItemId, missingName = n
         <div className="ap-banner" role="status">
           <p className="ap-banner-text">
             <strong>{missingName} 예측은 아직 준비 중이에요.</strong>
-            {' '}지금은 {categories.flatMap(group => group.items.map(item => item.name)).join(', ')} 예측을 볼 수 있어요.
+            {' '}{productCount > 8
+              ? `지금은 ${productCount}개 품목의 예측을 볼 수 있어요.`
+              : `지금은 ${categories.flatMap(group => group.items.map(item => item.name)).join(', ')} 예측을 볼 수 있어요.`}
           </p>
         </div>
       )}
