@@ -22,7 +22,7 @@ export default function AppShell({ route, hash, asOf, demo, catalog, children })
             <span className="fh-logo" aria-hidden="true"><i /><i /><i /></span>
             <span className="fh-brand">갈래말래</span>
           </a>
-          <h1 className="fh-service">농축수산물 시세 예측</h1>
+          <h1 className="fh-service">농산물 시세 예측</h1>
           <SearchBox catalog={catalog} />
           <nav className="ap-tools" aria-label="내 메뉴">
             <a className="ap-link" href="#favorites" aria-current={here('favorites')}>
@@ -53,7 +53,7 @@ export default function AppShell({ route, hash, asOf, demo, catalog, children })
         <div className="ap-navrow">
           <nav className="market-nav" aria-label="화면 선택">
             <a href="#heatmap" aria-current={here('map')}>시세 지도</a>
-            <a href="#forecast" aria-current={here('forecast')}>농축수산물 예측</a>
+            <a href="#forecast" aria-current={here('forecast')}>농산물 예측</a>
           </nav>
           {asOf && (
             <p className="fh-asof">

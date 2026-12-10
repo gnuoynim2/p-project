@@ -23,9 +23,9 @@ function groupProducts(products) {
 }
 
 // One forecast screen: item tabs, the chosen item's forecast, chart and date strip.
-// initialItemId opens a given item (search results link to #forecast/item/<id>).
-// cartable shows the cart button; it is off for the map's validation pages.
-export default function ForecastHome({ dashboard, initialItemId, cartable = false }) {
+// initialItemId opens a given item (map tiles and search results link to #forecast/item/<id>).
+// missingName: the item someone asked for has no forecast yet; say so above the first item.
+export default function ForecastHome({ dashboard, initialItemId, missingName = null }) {
   const categories = useMemo(() => groupProducts(dashboard.products), [dashboard]);
   const ctx = useMemo(() => labelContext(dashboard.asOf), [dashboard.asOf]);
   const opening = categories.find(group => group.items.some(item => item.id === initialItemId));
@@ -44,6 +44,14 @@ export default function ForecastHome({ dashboard, initialItemId, cartable = fals
 
   return (
     <div className="fh-detail">
+      {missingName && (
+        <div className="ap-banner" role="status">
+          <p className="ap-banner-text">
+            <strong>{missingName} 예측은 아직 준비 중이에요.</strong>
+            {' '}지금은 {categories.flatMap(group => group.items.map(item => item.name)).join(', ')} 예측을 볼 수 있어요.
+          </p>
+        </div>
+      )}
       {categories.length > 1 && (
         <div className="fh-categories" role="group" aria-label="분류">
           {categories.map(group => (
@@ -73,7 +81,7 @@ export default function ForecastHome({ dashboard, initialItemId, cartable = fals
             <h2 id="fh-forecast-title" className="fh-forecast-title">{product.name} 1kg 도매가 예측</h2>
             <div className="ap-actions">
               <FavoriteButton id={product.id} name={product.name} />
-              {cartable && product.series.week && <CartButton id={product.id} name={product.name} />}
+              {product.series.week && <CartButton id={product.id} name={product.name} />}
             </div>
           </div>
           <div className="fh-periods" role="group" aria-label="예측 단위">

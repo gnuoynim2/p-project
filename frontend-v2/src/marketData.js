@@ -9,24 +9,20 @@ export const periods = {
   week: { label: '주', length: 4, step: 7, past: 8, summary: '향후 4주' },
   month: { label: '월', length: 3, past: 6, summary: '향후 3개월' },
 };
+// Demo items: the 10 농산물 on the price map. Prices are a box of `kg` and match the map's
+// latest price per kg (src/teamForecasts.json), so a map tile and its forecast screen agree.
+// The forecasts are made up (`trend` is the direction they lean); only for checking the screen.
 export const products = [
-  { id: 'cabbage', name: '배추', kg: 10, price: 26100, change: -3.1, trend: -.13 },
-  { id: 'radish', name: '무', kg: 20, price: 22300, change: 2.4, trend: .09 },
-  { id: 'onion', name: '양파', kg: 15, price: 19200, change: -1.8, trend: -.05 },
-  { id: 'leek', name: '대파', kg: 1, price: 3150, change: 4.2, trend: .12 },
-  { id: 'garlic', name: '마늘', kg: 1, price: 8200, change: .6, trend: .04 },
-  { id: 'pepper', name: '청양고추', kg: 10, price: 58400, change: 6.8, trend: .11 },
-  { id: 'potato', name: '감자', kg: 20, price: 32600, change: -4.6, trend: -.08 },
-  { id: 'cucumber', name: '오이', kg: 10, price: 27800, change: 3.7, trend: .06 },
-  { id: 'carrot', name: '당근', kg: 20, price: 35900, change: -2.1, trend: -.04 },
-  { id: 'squash', name: '애호박', kg: 8, price: 21400, change: 0, trend: .02 },
-  // Livestock and fishery demo items. Made-up values for checking the screen only.
-  { id: 'pork', name: '돼지', kg: 1, price: 5240, change: 1.2, trend: .06 },
-  { id: 'chicken', name: '닭', kg: 1, price: 2980, change: -.8, trend: -.03 },
-  { id: 'beef', name: '소', kg: 1, price: 19600, change: .4, trend: .03 },
-  { id: 'mackerel', name: '고등어', kg: 10, price: 48000, change: -2.6, trend: -.07 },
-  { id: 'squid', name: '오징어', kg: 8, price: 112000, change: 3.3, trend: .1 },
-  { id: 'flatfish', name: '광어', kg: 1, price: 17500, change: 1.9, trend: .05 },
+  { id: 'cabbage', name: '배추', kg: 10, price: 8756, change: -1.6, trend: -.13 },
+  { id: 'radish', name: '무', kg: 20, price: 12900, change: -2.4, trend: .09 },
+  { id: 'onion', name: '양파', kg: 15, price: 21240, change: .2, trend: -.05 },
+  { id: 'leek', name: '대파', kg: 1, price: 2086, change: -3.3, trend: .12 },
+  { id: 'potato', name: '감자', kg: 20, price: 34320, change: .2, trend: -.08 },
+  { id: 'carrot', name: '당근', kg: 20, price: 48380, change: -.7, trend: -.04 },
+  { id: 'cucumber', name: '오이', kg: 10, price: 40000, change: 5.8, trend: .06 },
+  { id: 'garlic', name: '깐마늘', kg: 1, price: 9130, change: 0, trend: .04 },
+  { id: 'pepper', name: '청양고추', kg: 10, price: 58500, change: 2.6, trend: .11 },
+  { id: 'tomato', name: '토마토', kg: 5, price: 16080, change: -4.3, trend: .05 },
 ];
 const districts = [
   { name: '서울 송파구', lat: 37.5145, lng: 127.1059 },

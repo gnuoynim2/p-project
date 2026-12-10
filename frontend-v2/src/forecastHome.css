@@ -90,8 +90,9 @@ p, h1, h2 { margin: 0; }
   background: var(--fh-ink);
 }
 
-/* 품목 탭: 이름 자체가 버튼이고, 고른 이름에 형광펜을 긋는다 */
-.fh-items { display: flex; flex-wrap: wrap; gap: 12px 56px; }
+/* 품목 탭: 이름 자체가 버튼이고, 고른 이름에 형광펜을 긋는다.
+   품목이 10개라 같은 폭의 칸에 줄 맞춰 놓는다 (넓은 화면에서 한 줄에 5개). */
+.fh-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 20px 24px; }
 .fh-item {
   margin: 0;
   padding: 4px 0;
@@ -259,7 +260,7 @@ p, h1, h2 { margin: 0; }
 @media (max-width: 720px) {
   .fh-header-inner, .fh-main { padding-left: 20px; padding-right: 20px; }
   .fh-asof { margin-left: 0; }
-  .fh-items { gap: 12px 28px; }
+  .fh-items { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px 20px; }
   .fh-item-name { font-size: 32px; line-height: 40px; }
   .fh-item[aria-pressed='true'] .fh-item-name::before { bottom: 4px; height: 16px; }
   .fh-answer-price { font-size: 44px; line-height: 50px; }
