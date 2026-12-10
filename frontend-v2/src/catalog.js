@@ -1,56 +1,38 @@
-import { CATEGORIES } from './categories';
+import { buildCategories } from './categories';
 import { labelContext } from './forecastLabels';
-import { instruments } from './MarketTiles';
 
 // Other names people type for an item. Add a word here when a search should find it.
+// 키는 품목 이름의 첫 낱말 ('풋고추 청양고추' → '풋고추', '깐마늘(국산) 남도' → '깐마늘').
 export const ALIASES = {
-  cabbage: ['김장배추'],
-  radish: ['무우'],
-  leek: ['파'],
-  garlic: ['마늘'],
-  pepper: ['고추', '풋고추'],
+  배추: ['김장배추'],
+  무: ['무우'],
+  대파: ['파'],
+  깐마늘: ['마늘'],
+  피마늘: ['마늘'],
+  청양고추: ['고추'],
+  풋고추: ['고추'],
+  붉은고추: ['고추'],
+  건고추: ['고추', '고춧가루'],
 };
+const baseName = name => name.split(/[\s(]/)[0];
+const aliasesOf = entry => ALIASES[baseName(entry.name)] ?? [];
 
-const CATEGORY_OF = Object.fromEntries(CATEGORIES.flatMap(category => category.itemIds.map(id => [id, category.name])));
-
-// Every item the app can show, once. All of them open the forecast screen. Items the dashboard
-// has carry its price and can go in the cart; map items it lacks (a backend that has no model for
-// them yet) use the map's price, and the forecast screen says their forecast is not ready.
+// Every item the app can show, once: the dashboard's products (예측이 있는 품목 전부).
+// All of them open the forecast screen and can go in the cart when they have a weekly forecast.
 export function buildCatalog(dashboard) {
-  const entries = new Map();
-  if (dashboard) {
-    const base = labelContext(dashboard.asOf).baseWord;
-    for (const id of Object.keys(CATEGORY_OF)) {
-      const product = dashboard.products.find(item => item.id === id);
-      if (!product) continue;
-      entries.set(id, {
-        id,
-        name: product.name,
-        category: CATEGORY_OF[id],
-        href: '#forecast/item/' + id,
-        price: product.price,
-        priceLabel: base,
-        change: product.change,
-        changeLabel: '전일 대비',
-        cartable: Boolean(product.series?.week?.forecast?.length),
-      });
-    }
-  }
-  for (const item of instruments) {
-    if (entries.has(item.id)) continue;
-    entries.set(item.id, {
-      id: item.id,
-      name: item.name,
-      category: CATEGORY_OF[item.id] ?? '농산',
-      href: '#forecast/item/' + item.id,
-      price: item.last.actual,
-      priceLabel: labelContext(item.last.date).baseWord,
-      change: item.change,
-      changeLabel: '직전 관측일 대비',
-      cartable: false,
-    });
-  }
-  return [...entries.values()];
+  if (!dashboard) return [];
+  const base = labelContext(dashboard.asOf).baseWord;
+  return buildCategories(dashboard.products).flatMap(category => category.items.map(product => ({
+    id: product.id,
+    name: product.name,
+    category: category.name,
+    href: '#forecast/item/' + product.id,
+    price: product.price,
+    priceLabel: base,
+    change: product.change,
+    changeLabel: '전일 대비',
+    cartable: Boolean(product.series?.week?.forecast?.length),
+  })));
 }
 
 const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -67,7 +49,7 @@ export function searchCatalog(catalog, query, limit = 8) {
   const byInitials = onlyInitials(q);
   return catalog
     .map(entry => {
-      const names = [entry.name, ...(ALIASES[entry.id] ?? [])].map(name => name.replace(/\s+/g, '').toLowerCase());
+      const names = [entry.name, baseName(entry.name), ...aliasesOf(entry)].map(name => name.replace(/\s+/g, '').toLowerCase());
       let score = 0;
       for (const name of names) {
         if (name === q) score = Math.max(score, 4);

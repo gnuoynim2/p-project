@@ -5,9 +5,9 @@ import AuthPage from './AuthPage';
 import CartPage from './CartPage';
 import FavoritesPage from './FavoritesPage';
 import ForecastHome from './ForecastHome';
-import MarketTiles, { instruments } from './MarketTiles';
+import MarketTiles from './MarketTiles';
 import { buildCatalog } from './catalog';
-import { ITEM_IDS } from './categories';
+import { listedProducts } from './categories';
 import { isDemoDashboard, loadDashboard } from './dashboardApi';
 import { perKilogram } from './marketData';
 import { useLists } from './userLists';
@@ -32,13 +32,6 @@ export function parseRoute(hash) {
 
 const TITLES = { map: '시세 지도', forecast: '농산물 예측', favorites: '즐겨찾기', cart: '장바구니', login: '로그인', signup: '회원가입' };
 
-// Only the items in categories.js. If a backend sends none of them, keep what it sent so the
-// screen still shows something (ForecastHome then lists its first three products).
-function onlyListedItems(products) {
-  const listed = products.filter(product => ITEM_IDS.has(product.id));
-  return listed.length > 0 ? listed : products;
-}
-
 function BoardRoot() {
   const [dashboard, setDashboard] = useState(null);
   const [error, setError] = useState(false);
@@ -49,7 +42,7 @@ function BoardRoot() {
   useEffect(() => {
     const controller = new AbortController();
     loadDashboard(controller.signal)
-      .then(data => setDashboard({ ...data, products: onlyListedItems(data.products).map(perKilogram) }))
+      .then(data => setDashboard({ ...data, products: listedProducts(data.products).map(perKilogram) }))
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => controller.abort();
   }, [attempt]);
@@ -102,9 +95,13 @@ function BoardRoot() {
     }
   } else if (route.page === 'login' || route.page === 'signup') {
     body = <AuthPage key={route.page} mode={route.page} next={route.next} />;
+  } else if (dashboard) {
+    // 시세 지도도 예측 화면과 같은 자료(백엔드가 보낸 품목)로 그린다.
+    body = <MarketTiles products={dashboard.products} />;
+    asOf = dashboard.asOf;
+    demo = isDemoDashboard();
   } else {
-    body = <MarketTiles forecastIds={forecastIds} />;
-    asOf = instruments[0].last.date;
+    body = waiting;
   }
 
   return <AppShell route={route} hash={hash} asOf={asOf} demo={demo} catalog={catalog}>{body}</AppShell>;

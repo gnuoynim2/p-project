@@ -34,15 +34,25 @@ export async function loadDashboard(signal) {
   const isSeries = series => Array.isArray(series?.history) && series.history.length >= 2 && series.history.every(isPoint)
     && Array.isArray(series.forecast) && series.forecast.length > 0
     && series.forecast.every(point => isPoint(point) && isPrice(point.low) && isPrice(point.high) && point.low <= point.price && point.price <= point.high);
-  if (typeof data?.asOf !== 'string' || !Array.isArray(data.products) || data.products.length === 0
-      || !data.products.every(product => typeof product?.id === 'string' && typeof product.name === 'string'
-        && isPrice(product.price) && isPrice(product.kg) && Number.isFinite(product.change)
-        && Object.keys(periods).every(key => isSeries(product.series?.[key])))
-      || !Array.isArray(data.markets ?? []) || !(data.markets ?? []).every(market => typeof market?.id === 'string'
-        && typeof market.name === 'string' && typeof market.area === 'string'
-        && Number.isFinite(market.lat) && Number.isFinite(market.lng)
-        && market.offers && typeof market.offers === 'object' && Object.values(market.offers).every(isPrice))) {
+  const isProduct = product => typeof product?.id === 'string' && typeof product.name === 'string'
+    && (product.category === undefined || product.category === null || typeof product.category === 'string')
+    && isPrice(product.price) && isPrice(product.kg) && Number.isFinite(product.change)
+    && Object.keys(periods).every(key => isSeries(product.series?.[key]));
+  const isMarket = market => typeof market?.id === 'string'
+    && typeof market.name === 'string' && typeof market.area === 'string'
+    && Number.isFinite(market.lat) && Number.isFinite(market.lng)
+    && market.offers && typeof market.offers === 'object' && Object.values(market.offers).every(isPrice);
+  if (typeof data?.asOf !== 'string' || !Array.isArray(data.products) || !Array.isArray(data.markets ?? [])) {
     throw new Error('Invalid dashboard response');
   }
-  return { ...data, markets: data.markets ?? [] };
+  // 품목이 많아도 하나가 잘못됐다고 화면 전체를 막지 않는다: 형식이 맞는 품목만 쓰고, 뺀 품목은 콘솔에 남긴다.
+  const products = data.products.filter(isProduct);
+  const dropped = data.products.length - products.length;
+  if (dropped > 0) {
+    console.warn(`[dashboard] 형식이 맞지 않아 뺀 품목 ${dropped}개:`,
+      data.products.filter(product => !isProduct(product)).map(product => product?.id ?? product?.name).slice(0, 20));
+  }
+  if (products.length === 0) throw new Error('Invalid dashboard response');
+  const markets = (data.markets ?? []).filter(isMarket);
+  return { ...data, products, markets };
 }

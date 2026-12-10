@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CATEGORIES } from './categories';
+import { buildCategories } from './categories';
 import { useSession } from './auth';
 import { compare, dayName, int, labelContext } from './forecastLabels';
 import { MinusIcon, PlusIcon } from './icons';
@@ -66,8 +66,8 @@ function QtyControl({ line }) {
 function AddItem({ products, cart }) {
   const [choice, setChoice] = useState('');
   const inCart = new Set(cart.map(line => line.id));
-  const groups = CATEGORIES
-    .map(category => ({ ...category, options: category.itemIds.filter(id => products.has(id) && !inCart.has(id)) }))
+  const groups = buildCategories([...products.values()])
+    .map(category => ({ ...category, options: category.items.map(item => item.id).filter(id => !inCart.has(id)) }))
     .filter(category => category.options.length > 0);
   if (groups.length === 0) return <p className="ap-note">예측 화면의 품목을 모두 담았어요.</p>;
   const value = groups.some(group => group.options.includes(choice)) ? choice : groups[0].options[0];
