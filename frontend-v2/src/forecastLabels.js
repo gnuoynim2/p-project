@@ -31,41 +31,45 @@ export function dayName(iso) {
   return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${WEEKDAYS[d.getUTCDay()]})`;
 }
 
-// A week point covers the 7 days that end on its date.
-// A month point covers the calendar month its date falls in.
-export function spanName(period, iso, ctx) {
-  const d = parse(iso);
-  if (period === 'day') return dayName(iso);
-  if (period === 'week') {
-    const start = new Date(d.getTime() - 6 * DAY_MS);
-    const startMonth = start.getUTCMonth() + 1;
-    const endMonth = d.getUTCMonth() + 1;
-    return `${startMonth}월 ${start.getUTCDate()}일~${startMonth === endMonth ? '' : endMonth + '월 '}${d.getUTCDate()}일`;
-  }
-  const year = d.getUTCFullYear() !== parse(ctx.asOf).getUTCFullYear() ? `${d.getUTCFullYear()}년 ` : '';
-  return `${year}${d.getUTCMonth() + 1}월`;
+// The same day `months` calendar months later, kept inside the month (1월 31일 + 1달 = 2월 28일).
+function addMonths(d, months) {
+  const first = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1);
+  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months + 1, 0)).getUTCDate();
+  return new Date(first + (Math.min(d.getUTCDate(), lastDay) - 1) * DAY_MS);
 }
 
-export function relativeName(period, iso, index, ctx) {
-  if (period === 'week') return `${index + 1}주 차`;
-  const today = parse(ctx.today);
+// Every point, daily, weekly or monthly, is the price of one day, never an average.
+// Daily points are named from the viewer's today (내일, 3일 뒤). Weekly and monthly
+// points are named from the base date, as the model counts them: 1주 뒤 is asOf + 7 days,
+// 1달 뒤 the same day a month after asOf, and 28 days is 4주 뒤. When the base date is not
+// today the name says so (12.9 기준 1주 뒤), so it does not clash with the daily names.
+export function relativeName(period, iso, ctx) {
   const d = parse(iso);
   if (period === 'day') {
-    const days = Math.round((d - today) / DAY_MS);
+    const days = Math.round((d - parse(ctx.today)) / DAY_MS);
     if (days === 0) return '오늘';
     if (days === 1) return '내일';
     if (days === 2) return '모레';
     return days > 0 ? `${days}일 뒤` : `${-days}일 전`;
   }
-  const months = (d.getUTCFullYear() - today.getUTCFullYear()) * 12 + d.getUTCMonth() - today.getUTCMonth();
-  if (months === 0) return '이번 달';
-  if (months === 1) return '다음 달';
-  return months > 0 ? `${months}달 뒤` : `${-months}달 전`;
+  const name = horizonName(period, d, parse(ctx.asOf));
+  return ctx.live ? name : `${ctx.baseShort} 기준 ${name}`;
 }
 
-export function axisName(period, iso) {
+// How far a weekly or monthly point is from the base date: 1주 뒤, 1달 뒤, else days.
+function horizonName(period, d, base) {
+  const days = Math.round((d - base) / DAY_MS);
+  if (days <= 0) return days === 0 ? '기준일' : `${-days}일 전`;
+  if (period === 'month') {
+    const months = (d.getUTCFullYear() - base.getUTCFullYear()) * 12 + d.getUTCMonth() - base.getUTCMonth();
+    if (months > 0 && addMonths(base, months).getTime() === d.getTime()) return `${months}달 뒤`;
+  }
+  return days % 7 === 0 ? `${days / 7}주 뒤` : `${days}일 뒤`;
+}
+
+export function axisName(iso) {
   const d = parse(iso);
-  return period === 'month' ? `${d.getUTCMonth() + 1}월` : `${d.getUTCMonth() + 1}.${d.getUTCDate()}`;
+  return `${d.getUTCMonth() + 1}.${d.getUTCDate()}`;
 }
 
 // Compares two per-kg prices the way they are shown: rounded to the won first.

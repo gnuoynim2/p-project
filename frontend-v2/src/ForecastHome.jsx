@@ -3,7 +3,7 @@ import ForecastChart from './ForecastChart';
 import { CartButton, FavoriteButton } from './ItemActions';
 import { CATEGORIES } from './categories';
 import { won } from './marketData';
-import { compare, dailyChange, int, labelContext, relativeName, spanName } from './forecastLabels';
+import { compare, dailyChange, dayName, int, labelContext, relativeName } from './forecastLabels';
 
 export { CATEGORIES };
 
@@ -40,8 +40,7 @@ export default function ForecastHome({ dashboard, initialItemId, cartable = fals
   const selected = Math.min(index, forecast.length - 1);
   const point = forecast[selected];
   const answer = compare(point.price, product.price);
-  const when = `${relativeName(period, point.date, selected, ctx)}, ${spanName(period, point.date, ctx)}`
-    + (period === 'day' ? '' : ' 평균');
+  const when = `${relativeName(period, point.date, ctx)}, ${dayName(point.date)}`;
 
   return (
     <div className="fh-detail">
@@ -104,8 +103,8 @@ export default function ForecastHome({ dashboard, initialItemId, cartable = fals
             const change = compare(day.price, product.price);
             return (
               <button key={day.date} type="button" className="fh-day" aria-pressed={i === selected} onClick={() => setIndex(i)}>
-                <span className="fh-day-rel">{relativeName(period, day.date, i, ctx)}</span>
-                <span className="fh-day-date">{spanName(period, day.date, ctx)}</span>
+                <span className="fh-day-rel">{relativeName(period, day.date, ctx)}</span>
+                <span className="fh-day-date">{dayName(day.date)}</span>
                 <span className="fh-day-price">{won(day.price)}</span>
                 <span className={`fh-day-change fh-${change.direction}`}>
                   {change.direction === 'flat' ? `${ctx.baseShort}과 같음` : `${ctx.baseShort}보다 ${change.percent}`}
@@ -118,6 +117,7 @@ export default function ForecastHome({ dashboard, initialItemId, cartable = fals
 
       <div className="fh-notes">
         <p>가격은 도매가를 1kg으로 환산한 값이에요.</p>
+        <p>주별·월별 값도 평균이 아니라 그 날짜 하루의 가격이에요.</p>
         <p>예측 범위는 모델이 예상한 가격의 폭이고, 실제 가격은 이 범위를 벗어날 수 있어요.</p>
         {Number.isFinite(product.mape) && <p>최근 예측의 평균 오차는 {product.mape.toFixed(1)}%예요.</p>}
         {typeof dashboard.source === 'string' && dashboard.source !== '' && <p>도매가 출처: {dashboard.source}</p>}
