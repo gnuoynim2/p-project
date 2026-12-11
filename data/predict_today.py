@@ -114,7 +114,65 @@ def make_features(d, until, pkg, structure):
 
 
 # ── 예측 ──────────────────────────────────────────────────────────────────
-def predict(rows, pkg, meta):
+# ── 예측 이유 (SHAP) ─────────────────────────────────────────────────────────
+# LightGBM 의 SHAP 값(pred_contrib)을 사람이 읽을 수 있는 요인 묶음으로 합친다.
+# 기여도 단위: log 변화 × 100 (≈ 몇 % 오르내리는 데 기여했나). 모든 요인 + '기본값' 을 더하면 예측 log 변화 × 100.
+# factor_value: 그 요인의 대표값 (단위는 아래 VALUE 설명). 대표값이 없는 요인은 빈칸.
+FACTOR_GROUPS = [
+    ("도매가 최근 흐름", ["ret1", "ret3", "ret7", "ret28", "ma7_gap", "ma28_gap", "vol7", "vol28"]),
+    ("작년 같은 때 대비", ["yoy"]),
+    ("소매가 흐름", ["o_ret7", "o_ret28", "o_ratio_chg28"]),
+    ("가락시장 반입량", ["q7_chg", "q28_yoy", "q3_gap", "import_share28"]),
+    ("가락시장 경락 단가", ["kprice7_ret28", "kprice7_ret7", "kprice3_gap28", "kprice3_ret3", "kp_ratio", "kp_ratio_chg28"]),
+    ("산지 쏠림", ["origin_hhi", "origin_top_share"]),
+    ("산지 날씨", ["ow_t7", "ow_tmin28", "ow_rain28", "ow_sun28", "ow_frost28", "ow_cold28", "ow_heat28", "ow_heavy28",
+                "ow_t7_anom", "ow_rain28_anom", "ow_sun28_anom"]),
+    ("전국 날씨", ["nat_t7", "nat_rain28", "nat_sun28", "nat_frost28", "nat_heat28", "nat_t7_anom", "nat_rain28_anom"]),
+    ("계절·요일", ["month", "dow", "doy_sin", "doy_cos"]),
+    ("명절·김장", ["days_to_seol", "days_to_chuseok", "kimjang"]),
+    ("짝 품목 가격", ["pair_ratio", "pair_ratio_chg28"]),
+    ("품목 고유 성향", ["sid_cat", "cat_cat"]),
+]
+# 대표값: (열, 바꾸는 방법) — 화면에 "최근 7일 +5.2%" 처럼 쓰라고 함께 저장
+VALUE = {
+    "도매가 최근 흐름": ("ret7", lambda v: v * 100),            # 최근 7일 도매가 변화 (%)
+    "작년 같은 때 대비": ("yoy", lambda v: v * 100),             # 작년 같은 날 대비 (%)
+    "소매가 흐름": ("o_ret7", lambda v: v * 100),                # 소매가 7일 변화 (%)
+    "가락시장 반입량": ("q7_chg", lambda v: v * 100),             # 가락시장 반입량 7일 변화 (%)
+    "가락시장 경락 단가": ("kprice7_ret7", lambda v: v * 100),     # 경락 단가 7일 변화 (%)
+    "산지 쏠림": ("origin_top_share", lambda v: v * 100),         # 1위 산지 비중 (%)
+    "산지 날씨": ("ow_t7_anom", lambda v: v),                     # 산지 최근 7일 기온의 평년 차 (℃)
+    "전국 날씨": ("nat_t7_anom", lambda v: v),                    # 전국 최근 7일 기온의 평년 차 (℃)
+}
+
+
+def factor_table(X, contrib, feats, rows, h, shift):
+    """contrib: (행, 특징+1) SHAP 값 (마지막 열 = 평균 예측). → 요인 묶음별 기여도 표"""
+    col = {f: i for i, f in enumerate(feats)}
+    used = set()
+    out = []
+    for name, cols in FACTOR_GROUPS:
+        idx = [col[c] for c in cols if c in col]
+        used.update(idx)
+        val = None
+        if name in VALUE and VALUE[name][0] in X:
+            val = VALUE[name][1](pd.to_numeric(X[VALUE[name][0]], errors="coerce").to_numpy(dtype=float))
+        if name == "명절·김장":
+            val = np.fmin(X["days_to_seol"].to_numpy(dtype=float), X["days_to_chuseok"].to_numpy(dtype=float))
+        out.append((name, contrib[:, idx].sum(axis=1) if idx else np.zeros(len(X)), val))
+    rest = [i for i in range(len(feats)) if i not in used]
+    if rest:
+        out.append(("기타", contrib[:, rest].sum(axis=1), None))
+    out.append(("기본값", contrib[:, -1] + shift, None))           # 평균 예측 + 기간별 편향 보정
+    frames = []
+    for name, c, val in out:
+        frames.append(pd.DataFrame({"sid": rows["sid"].to_numpy(), "h": h, "factor_name": name,
+                                    "contribution": np.round(c * 100, 6),
+                                    "factor_value": np.round(val, 6) if val is not None else np.nan}))
+    return pd.concat(frames, ignore_index=True)
+
+
+def predict(rows, pkg, meta, factors=None):
     import lightgbm as lgb
     feats = meta["features"]
     X = rows.copy()
@@ -131,7 +189,14 @@ def predict(rows, pkg, meta):
     price = rows["price"].to_numpy()
     out = []
     for h in meta["horizons"]:
-        mid = booster(f"wholesale_h{h}_mid.txt").predict(X) + float(bias.get(h, 0.0))
+        mid_booster = booster(f"wholesale_h{h}_mid.txt")
+        shift = float(bias.get(h, 0.0))
+        mid = mid_booster.predict(X) + shift
+        if factors is not None:
+            contrib = mid_booster.predict(X, pred_contrib=True)
+            if not np.allclose(contrib.sum(axis=1) + shift, mid, atol=1e-6):
+                sys.exit(f"예측 이유 계산이 예측값과 맞지 않습니다 (h={h})")
+            factors.append(factor_table(X, contrib, feats, rows, h, shift))
         r = rows[["series_id", "sid", "category", "price_unit", "date", "price"]].copy()
         r["h"] = h
         r["pred"] = price * np.exp(mid)
@@ -182,6 +247,7 @@ def main():
     ap.add_argument("--date", default=None, help="기준일 YYYY-MM-DD (기본: 도매가 자료의 마지막 날)")
     ap.add_argument("--out", default=str(HERE / "live_export"))
     ap.add_argument("--compare", default=None, help="백테스트 prediction_db.csv 경로 (과거 날짜 검사)")
+    ap.add_argument("--no-factors", action="store_true", help="예측 이유(SHAP) 파일을 만들지 않음")
     a = ap.parse_args()
     pkg = Path(a.package)
     if not (pkg / "meta.json").exists():
@@ -216,7 +282,8 @@ def main():
     if rows.empty:
         sys.exit("기준일에 도매가가 있는 시계열이 없습니다 (주말·휴일이거나 아직 자료가 안 들어옴)")
 
-    pr = predict(rows, pkg, meta)
+    factors = None if a.no_factors else []
+    pr = predict(rows, pkg, meta, factors)
     bad = ((pr["low80"] > pr["pred"]) | (pr["pred"] > pr["high80"]) | (pr["low90"] > pr["low80"]) | (pr["high80"] > pr["high90"]))
     if bad.any() or pr[["pred", "low80", "high80", "low90", "high90"]].isna().any().any() or (pr["pred"] <= 0).any():
         sys.exit(f"예측 검사 실패 (범위 오류 {int(bad.sum())}행 또는 빈 값) → 저장하지 않음")
@@ -235,6 +302,14 @@ def main():
     f = out / f"prediction_live_{base.date()}.csv"
     live.to_csv(f, index=False, encoding="utf-8-sig")
     print(f"저장: {f}  ({len(live):,}행 = 시계열 {len(rows)} × 기간 {len(meta['horizons'])}, 총 {time.time() - t0:.0f}초)")
+    if factors:
+        fz = pd.concat(factors, ignore_index=True).merge(ids[["sid", "series_id"]], on="sid")
+        fz = fz.assign(market="도매", base_date=base.strftime("%Y-%m-%d"), model=meta["model"], run_type="LIVE")
+        fz = fz.rename(columns={"h": "horizon_days"})[["series_id", "sid", "market", "base_date", "horizon_days", "model",
+                                                     "run_type", "factor_name", "contribution", "factor_value"]]
+        ff = out / f"factors_live_{base.date()}.csv"
+        fz.to_csv(ff, index=False, encoding="utf-8-sig")
+        print(f"저장: {ff}  (예측 이유 {len(fz):,}행 = 예측 {len(live):,}건 × 요인 {fz['factor_name'].nunique()}개)")
     if no_price:
         print(f"  기준일 도매가가 없어 예측 안 한 시계열 {len(no_price)}개: {', '.join(no_price[:8])}{' …' if len(no_price) > 8 else ''}")
     if a.compare:

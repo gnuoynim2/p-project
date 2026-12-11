@@ -10,6 +10,7 @@
 - 키 (series_id, base_date, horizon_days, model, prediction_type) 가 같으면 덮어씀 → 다시 실행해도 중복 없음
 - 검사 하나라도 실패하면 아무것도 넣지 않고 종료 코드 1
 - DB 접속은 db_config.get_connection (백엔드 파이프라인과 같음)
+- 같은 기준일의 예측 이유 파일(factors_live_<기준일>.csv)이 있으면 forecast_factor 표에도 넣음 (--no-factors 로 끔)
 """
 import argparse
 import math
@@ -61,6 +62,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", default=None, help="기본: live_export 의 가장 최근 파일")
     ap.add_argument("--dry-run", action="store_true", help="적재 후 되돌림")
+    ap.add_argument("--no-factors", action="store_true", help="예측 이유(forecast_factor)는 넣지 않음")
     a = ap.parse_args()
     path = Path(a.file) if a.file else newest_file()
     if not path.is_absolute():
@@ -104,12 +106,34 @@ def main():
                 conn.rollback()
                 sys.exit(f"적재 확인 실패: 파일 {len(df)}행인데 DB {n}행 → 되돌림")
 
+            nf = 0
+            ff = path.with_name(path.name.replace("prediction_live_", "factors_live_"))
+            if not a.no_factors and ff.exists():
+                fz = pd.read_csv(ff, encoding="utf-8-sig")
+                fz = fz[fz["base_date"] == base]
+                fz["db_id"] = [ids.get((m, s)) for m, s in zip(fz["market"], fz["sid"])]
+                bad = fz["db_id"].isna() | fz["contribution"].isna()
+                if bad.any():
+                    conn.rollback()
+                    sys.exit(f"{ff.name}: DB 에 없는 품목이나 빈 기여도 {int(bad.sum())}행 → 전부 되돌림")
+                cur.executemany("""
+                    INSERT INTO forecast_factor (series_id, base_date, horizon_days, model, prediction_type,
+                        factor_name, contribution, factor_value)
+                    VALUES (%s, %s, %s, %s, 'LIVE', %s, %s, %s)
+                    ON CONFLICT (series_id, base_date, horizon_days, model, prediction_type, factor_name)
+                    DO UPDATE SET contribution = EXCLUDED.contribution, factor_value = EXCLUDED.factor_value
+                """, [(int(r.db_id), r.base_date, int(r.horizon_days), r.model, r.factor_name,
+                       float(r.contribution), val(r.factor_value)) for r in fz.itertuples(index=False)])
+                nf = len(fz)
+            elif not a.no_factors:
+                print(f"  (예측 이유 파일 없음: {ff.name} → forecast_factor 는 건너뜀)")
+
             if a.dry_run:
                 conn.rollback()
-                print(f"[dry-run] 검사·적재 성공 ({n}행) → 되돌림, DB 변경 없음")
+                print(f"[dry-run] 검사·적재 성공 (예측 {n}행 · 예측 이유 {nf}행) → 되돌림, DB 변경 없음")
                 return
         conn.commit()
-    print(f"적재 완료: prediction (LIVE, 기준일 {base}) {n:,}행")
+    print(f"적재 완료: prediction (LIVE, 기준일 {base}) {n:,}행" + (f" · forecast_factor {nf:,}행" if nf else ""))
 
 
 if __name__ == "__main__":
