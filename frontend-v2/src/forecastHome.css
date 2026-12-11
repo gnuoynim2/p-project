@@ -216,6 +216,30 @@ p, h1, h2 { margin: 0; }
 .fh-day-price { margin-top: 8px; font-size: 22px; font-weight: 700; line-height: 30px; letter-spacing: -0.02em; }
 .fh-day-change { font-size: 13px; font-weight: 600; line-height: 18px; }
 
+/* 예측 이유 (SHAP) */
+.fh-why { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--fh-rule); }
+.fh-why-title { margin: 0 0 6px; font-size: 16px; font-weight: 700; line-height: 24px; }
+.fh-why-list { margin: 0; padding: 0; list-style: none; }
+.fh-why-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 150px;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--fh-grid);
+  font-size: 15px;
+  line-height: 22px;
+}
+.fh-why-dir { font-size: 13px; font-weight: 700; }
+.fh-why-size { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.fh-why-bar { height: 8px; border-radius: 4px; }
+.fh-why-bar-up { background: var(--fh-up); }
+.fh-why-bar-down { background: var(--fh-down); }
+.fh-why-num { min-width: 56px; text-align: right; font-size: 13px; color: var(--fh-muted); }
+.fh-why-flat { padding: 10px 0; font-size: 15px; line-height: 22px; color: var(--fh-muted); }
+.fh-why-note { margin-top: 10px; font-size: 14px; line-height: 22px; color: var(--fh-muted); }
+.fh-why-foot { margin-top: 8px; font-size: 13px; line-height: 20px; color: var(--fh-muted); }
+
 .fh-notes {
   max-width: 46em;
   margin-top: 40px;
@@ -264,4 +288,6 @@ p, h1, h2 { margin: 0; }
   .fh-item-name { font-size: 32px; line-height: 40px; }
   .fh-item[aria-pressed='true'] .fh-item-name::before { bottom: 4px; height: 16px; }
   .fh-answer-price { font-size: 44px; line-height: 50px; }
+  .fh-why-row { grid-template-columns: 64px minmax(0, 1fr); }
+  .fh-why-size { grid-column: 2; justify-content: flex-start; }
 }
