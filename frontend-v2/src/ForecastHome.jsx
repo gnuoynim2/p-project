@@ -113,6 +113,8 @@ export default function ForecastHome({ dashboard, initialItemId, missingName = n
             );
           })}
         </div>
+
+        <ForecastReasons point={point} when={when} />
       </section>
 
       <div className="fh-notes">
@@ -122,6 +124,41 @@ export default function ForecastHome({ dashboard, initialItemId, missingName = n
         {Number.isFinite(product.mape) && <p>최근 예측의 평균 오차는 {product.mape.toFixed(1)}%예요.</p>}
         {typeof dashboard.source === 'string' && dashboard.source !== '' && <p>도매가 출처: {dashboard.source}</p>}
       </div>
+    </div>
+  );
+}
+
+// 예측 이유(SHAP): 백엔드가 날짜마다 내려주는 상위 3개 요인.
+// reasons 가 없으면(예측 이유가 아직 없는 날짜·데모 자료) 아무것도 그리지 않는다.
+function ForecastReasons({ point, when }) {
+  const reasons = Array.isArray(point.reasons) ? point.reasons : [];
+  if (point.reasonNote !== 'flat' && reasons.length === 0) return null;
+  const biggest = Math.max(1, ...reasons.map(reason => Math.abs(reason.contribution)));
+  return (
+    <div className="fh-why" aria-live="polite">
+      <h3 className="fh-why-title">{when} 예측에 영향을 준 요인</h3>
+      {point.reasonNote === 'flat' || reasons.length === 0
+        ? <p className="fh-why-flat">큰 변화 요인 없이 보합으로 예상해요.</p>
+        : (
+          <ul className="fh-why-list">
+            {reasons.map(reason => {
+              const up = reason.contribution > 0;
+              const size = Math.abs(reason.contribution);
+              return (
+                <li key={reason.factor} className="fh-why-row">
+                  <span className={`fh-why-dir fh-${up ? 'up' : 'down'}`}>{up ? '▲ 올림' : '▼ 내림'}</span>
+                  <span className="fh-why-text">{reason.text}</span>
+                  <span className="fh-why-size">
+                    <span className={`fh-why-bar fh-why-bar-${up ? 'up' : 'down'}`} style={{ width: `${Math.max(4, Math.round(80 * size / biggest))}px` }} aria-hidden="true" />
+                    <span className="fh-why-num">{up ? '+' : '−'}{size.toFixed(1)}%p</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      {point.reasonNote === 'mixed' && <p className="fh-why-note">오르는 요인과 내리는 요인이 맞서 거의 보합으로 예상해요.</p>}
+      <p className="fh-why-foot">AI 모델이 이 예측을 계산할 때 크게 반영한 요인이에요. 실제 가격 변동의 원인을 확정하는 것은 아니에요.</p>
     </div>
   );
 }
