@@ -277,18 +277,25 @@
 .ap-row {
   padding: 18px 4px;
   display: grid;
-  grid-template-columns: minmax(140px, 1fr) minmax(180px, 1.2fr) auto;
+  /* 담기 전에도 수량 표시 공간을 확보해 가격 열이 움직이지 않도록 한다. */
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 1.2fr) 332px;
   align-items: center;
   gap: 8px 24px;
   border-bottom: 1px solid var(--fh-rule);
 }
-.ap-row-name { font-size: 24px; font-weight: 700; line-height: 32px; letter-spacing: -0.02em; color: var(--fh-ink); text-decoration: none; }
+.ap-row-name { overflow-wrap: anywhere; font-size: 24px; font-weight: 700; line-height: 32px; letter-spacing: -0.02em; color: var(--fh-ink); text-decoration: none; }
 .ap-row-name:hover { text-decoration: underline; text-underline-offset: 5px; }
 .ap-row-price { display: block; font-size: 16px; font-weight: 600; line-height: 24px; }
 .ap-row-sub { display: block; font-size: 13px; font-weight: 500; line-height: 20px; color: var(--fh-muted); }
 .ap-row-sub.fh-up { color: var(--fh-up); }
 .ap-row-sub.fh-down { color: var(--fh-down); }
-.ap-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.ap-row-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px;
+  gap: 8px;
+}
+.ap-row-actions .ap-chip { justify-content: center; padding: 0 8px; white-space: nowrap; }
+.ap-row-actions .ap-chip[aria-pressed] { grid-column: 2; }
 .ap-row.is-removed .ap-row-name,
 .ap-row.is-removed .ap-row-price { color: var(--fh-muted); }
 
@@ -437,10 +444,6 @@
 .ap-switch { font-size: 14px; color: var(--fh-muted); }
 .ap-demo-note { padding: 12px 14px; border-radius: 8px; background: var(--fh-hover); font-size: 13px; line-height: 21px; color: var(--fh-muted); }
 
-/* 시세 지도 타일의 즐겨찾기 표시 */
-.tile-fav { display: inline-flex; margin-left: 4px; vertical-align: -1px; }
-.market-tile .tile-fav svg { position: static; width: 14px; max-width: none; } /* tiles.css places tile svgs (the sparkline) bottom-right */
-
 .ap-home:focus-visible,
 .ap-link:focus-visible,
 .ap-outline:focus-visible,
@@ -462,6 +465,11 @@
   .ap-totals { grid-template-columns: 1fr; }
   .ap-total + .ap-total { border-left: 0; border-top: 1px solid var(--fh-rule); }
   .ap-total, .ap-total:first-child { padding-left: 4px; padding-right: 4px; }
-  .ap-row { grid-template-columns: 1fr; }
-  .ap-row-actions { justify-content: flex-start; }
+  .ap-row { grid-template-columns: minmax(0, 1fr); }
+  .ap-row-actions { width: min(100%, 332px); }
+}
+@media (max-width: 379px) {
+  .ap-row-actions { grid-template-columns: minmax(0, 1fr) 92px; gap: 4px; }
+  .ap-row-actions .ap-chip { padding: 0 4px; font-size: 13px; gap: 4px; }
+  .ap-row-actions .ap-chip-done svg { display: none; }
 }
