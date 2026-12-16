@@ -2,7 +2,6 @@ BEGIN;
 
 -- =====================================================
 -- 갈래말래 통합 PostgreSQL 스키마
--- 민영 AI 데이터 구조 + 기존 서비스 데이터 구조
 -- PostgreSQL 16 이상
 -- =====================================================
 
@@ -282,5 +281,46 @@ CREATE INDEX idx_trade_origin_daily_region
 
 CREATE INDEX idx_weather_station_daily_date
     ON weather_station_daily(obs_date);
+
+-- =====================================================
+-- 17. 사용자 계정 및 개인화 서비스
+-- Source: backend/src/main/resources/db/accounts.sql
+-- =====================================================
+
+-- 회원, 로그인 세션, 사용자별 즐겨찾기·장바구니.
+-- 서버가 켜질 때마다 실행된다 (application.properties의 spring.sql.init). 이미 있으면 건너뛴다.
+
+CREATE TABLE IF NOT EXISTS app_user (
+    id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email         VARCHAR(254) NOT NULL UNIQUE,      -- 소문자로 저장
+    name          VARCHAR(40)  NOT NULL,
+    password_hash VARCHAR(200) NOT NULL,             -- pbkdf2-sha256$반복$솔트$해시
+    created_at    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS user_session (
+    token_hash VARCHAR(64) PRIMARY KEY,              -- 토큰의 SHA-256. 토큰 자체는 저장하지 않는다
+    user_id    BIGINT NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS user_session_user_idx ON user_session (user_id);
+
+-- item_code는 프론트엔드 품목 id (cabbage, pork …). item 테이블과 id를 맞추면 watchlist로 옮길 수 있다.
+CREATE TABLE IF NOT EXISTS user_favorite (
+    user_id    BIGINT      NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
+    item_code  VARCHAR(40) NOT NULL,
+    sort_order INT         NOT NULL,
+    PRIMARY KEY (user_id, item_code)
+);
+
+CREATE TABLE IF NOT EXISTS user_cart_item (
+    user_id    BIGINT      NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
+    item_code  VARCHAR(40) NOT NULL,
+    qty_kg     INT         NOT NULL CHECK (qty_kg BETWEEN 1 AND 999),
+    sort_order INT         NOT NULL,
+    PRIMARY KEY (user_id, item_code)
+);
 
 COMMIT;
