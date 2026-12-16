@@ -104,12 +104,12 @@ export default function MarketTiles({ products }) {
       </nav>
     </div>
     {shown.length===0 && <p className="mt-empty">조건에 맞는 품목이 없어요. 전체를 선택해 주세요.</p>}
-    <div className="tile-board mt-paged">{visible.map(p=>{
+    <div className="tile-board">{visible.map(p=>{
       const values=p.values.length>1?p.values:[p.price,p.price], low=Math.min(...values), span=Math.max(...values)-low||1;
       const [name,...detail] = p.name.split(/\s+/);
-      return <a key={p.id} className={'market-tile '+(p.change>0?'gain':p.change<0?'loss':'flat')} href={'#forecast/item/'+p.id}>
+      return <a key={p.id} title={p.name} className={'market-tile '+(p.change>0?'gain':p.change<0?'loss':'flat')} href={'#forecast/item/'+p.id}>
         <div className="mt-name"><b>{name}</b>{favorites.includes(p.id) && <span className="tile-fav"><StarIcon filled size={14}/><span className="fh-sr-only">즐겨찾기</span></span>}{detail.length>0 && <small className="mt-variety">{detail.join(' ')}</small>}</div>
-        <div><strong>{won(p.price)}</strong><small>{p.change>0?'▲ +':p.change<0?'▼ −':'― '}{Math.abs(p.change).toFixed(1)}%</small>
+        <div className="mt-quote"><strong>{won(p.price)}</strong><small>{p.change>0?'▲ +':p.change<0?'▼ −':'― '}{Math.abs(p.change).toFixed(1)}%</small>
         <svg aria-hidden="true" viewBox="0 0 80 32"><polyline points={values.map((v,i)=>[2+i*(72/(values.length-1)),29-25*(v-low)/span].join(',')).join(' ')}/></svg></div>
       </a>;
     })}</div><details className="mt-rankings"><summary>{current?.name} 상승·하락 순위 보기</summary>
