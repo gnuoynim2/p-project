@@ -103,7 +103,23 @@ def update(lookback=7, dry_run=False):
     # 기존 API 호출 함수 재사용
     for i, (day, cls, cat) in enumerate(jobs, 1):
 
-        rows, rc, first = B.fetch(cls, cat, day)
+        # 일시적인 비정상 API 응답 재시도
+        for attempt in range(6):
+            rows, rc, first = B.fetch(cls, cat, day)
+
+            if rc != "unknown":
+                break
+
+            if attempt < 5:
+                wait = min(5 * (2 ** attempt), 60)
+
+                logging.warning(
+                    "KAMIS 비정상 응답: %s %s %s, "
+                    "code=%s, 재시도 %d/5 (%d초 대기)",
+                    day, cls, cat, rc, attempt + 1, wait
+                )
+
+                time.sleep(wait)
 
         if rc not in ("000", "001"):
             raise RuntimeError(
@@ -125,7 +141,7 @@ def update(lookback=7, dry_run=False):
             K.CLS[cls], K.CATEGORIES[cat], len(rows)
         )
 
-        time.sleep(0.3)
+        time.sleep(2)
 
     if not collected:
         logging.warning("수집된 데이터가 없어 기존 CSV를 유지합니다.")
@@ -231,7 +247,9 @@ if __name__ == "__main__":
 
         logging.error(
             "KAMIS 갱신 실패: %s",
-            type(exc).__name__
+            str(exc) if isinstance(exc, RuntimeError)
+            and str(exc).startswith(("API 오류:", "날짜 불일치:"))
+            else type(exc).__name__
         )
 
         raise SystemExit(1)
