@@ -25,6 +25,71 @@ KST = ZoneInfo("Asia/Seoul")
 setup_logging("load_today_prices.log")
 
 
+def validate_source_prices(result, raw):
+    """전처리 결과의 가격과 단위가 당일 KAMIS 원본과 일치하는지 검사."""
+    from preprocess import label_of
+
+    source = raw.copy()
+
+    for col in [
+        "item_name", "kind_name", "rank", "unit", "cls"
+    ]:
+        source[col] = source[col].astype(str).str.strip()
+
+    source["label"] = [
+        label_of(k, u)
+        for k, u in zip(
+            source["kind_name"], source["unit"]
+        )
+    ]
+
+    source["price_decimal"] = source["price"].map(Decimal)
+
+    errors = []
+
+    for r in result.itertuples(index=False):
+        item = r.sid.split("|", 1)[0]
+
+        candidates = source[
+            (source["cls"] == r.market)
+            & (source["date"] == r.date)
+            & (source["item_name"] == item)
+            & (source["rank"] == str(r.rank_used))
+            & (
+                (source["label"] == str(r.kind_used))
+                | (
+                    source["label"] + "/" + source["rank"]
+                    == str(r.kind_used)
+                )
+            )
+        ]
+
+        units = set(candidates["unit"])
+
+        if (
+            units != {r.unit}
+            or not candidates["price_decimal"].eq(
+                Decimal(str(r.price))
+            ).any()
+        ):
+            errors.append((
+                r.sid,
+                r.kind_used,
+                r.rank_used,
+                r.unit,
+                sorted(units)
+            ))
+
+    if errors:
+        logging.error("원본 가격·단위 불일치: %s", errors)
+        raise RuntimeError("원본 가격·단위 검증 실패")
+
+    logging.info(
+        "KAMIS 원본 가격·단위 검증 성공: %d개",
+        len(result)
+    )
+
+
 def preprocess_today(today):
 
     today_file = TODAY_DIR / f"kamis_{today}.csv"
@@ -154,6 +219,8 @@ def preprocess_today(today):
         "당일 전처리 결과: %d개 시계열",
         len(result)
     )
+
+    validate_source_prices(result, new)
 
     return result
 
