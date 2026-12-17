@@ -35,6 +35,14 @@ if [[ -f "$DONE" ]]; then
     exit 0
 fi
 
+# 정규 파이프라인이 성공한 날에만 당일 가격 수집
+PIPELINE_LOG="$BASE_DIR/logs/pipeline.log"
+
+if ! grep -q "^$TODAY .*전체 파이프라인 성공" "$PIPELINE_LOG" 2>/dev/null; then
+    echo "[WAIT] Regular pipeline not completed: $TODAY"
+    exit 0
+fi
+
 echo "[START] Today price pipeline"
 echo "[PYTHON] $PYTHON"
 echo "[TIME] $(date)"
