@@ -376,6 +376,7 @@ def load_today(result, today, dry_run=False):
     logging.info("변경 없는 행: %d개", len(records) - changed)
     logging.info("당일 DB 저장 행: %d개", total)
     logging.info("당일 가격 DB 적재 완료")
+    return len(records)
 
 
 def main():
@@ -398,7 +399,45 @@ def main():
     if datetime.now(KST).date().isoformat() != today:
         raise RuntimeError("실행 중 날짜 변경")
 
-    load_today(result, today, args.dry_run)
+    loaded = load_today(result, today, args.dry_run)
+
+    if args.dry_run or not loaded:
+        return
+
+    raw = pd.read_csv(
+        TODAY_DIR / f"kamis_{today}.csv",
+        dtype=str
+    )
+
+    expected = {
+        "식량작물", "채소류",
+        "특용작물", "과일류"
+    }
+
+    prices = pd.to_numeric(raw["price"], errors="raise")
+    valid = raw.loc[
+        raw["date"].eq(today)
+        & raw["cls"].eq("도매")
+        & prices.gt(0)
+    ]
+
+    if (
+        set(valid["category"]) == expected
+        and set(result["category"]) == expected
+        and datetime.now(KST).date().isoformat() == today
+    ):
+        done = TODAY_DIR / f"{today}.done"
+        temp = done.with_suffix(".tmp")
+        temp.write_text(
+            f"date={today}\n"
+            f"raw_rows={len(valid)}\n"
+            f"loaded_rows={loaded}\n",
+            encoding="utf-8"
+        )
+        temp.replace(done)
+        logging.info("당일 수집 완료 기록 생성: %s", done)
+    else:
+        logging.info("수집 완료 조건 미충족: 다음 회차 재시도")
 
 
 if __name__ == "__main__":

@@ -27,6 +27,14 @@ fi
 
 cd "$BASE_DIR"
 
+TODAY="$(TZ=Asia/Seoul date +%F)"
+DONE="$BASE_DIR/state/today_prices/$TODAY.done"
+
+if [[ -f "$DONE" ]]; then
+    echo "[SKIP] Today prices already completed: $TODAY"
+    exit 0
+fi
+
 echo "[START] Today price pipeline"
 echo "[PYTHON] $PYTHON"
 echo "[TIME] $(date)"
