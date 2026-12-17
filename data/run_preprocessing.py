@@ -626,7 +626,7 @@ def main():
         before = fingerprints()
 
         print("=" * 60)
-        print("민영이 전처리 자동화 시작")
+        print("데이터 전처리 자동화 시작")
         print("=" * 60)
 
         print("\n[1/6] 독립 작업 공간 준비")
