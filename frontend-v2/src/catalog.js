@@ -21,14 +21,17 @@ const aliasesOf = entry => ALIASES[baseName(entry.name)] ?? [];
 // All of them open the forecast screen and can go in the cart when they have a weekly forecast.
 export function buildCatalog(dashboard) {
   if (!dashboard) return [];
-  const base = labelContext(dashboard.asOf).baseWord;
   return buildCategories(dashboard.products).flatMap(category => category.items.map(product => ({
     id: product.id,
     name: product.name,
     category: category.name,
     href: '#forecast/item/' + product.id,
     price: product.price,
-    priceLabel: base,
+    priceLabel: labelContext(
+      product.actualDate
+        ?? product.series?.day?.history?.at(-1)?.date
+        ?? dashboard.asOf
+    ).baseWord,
     change: product.change,
     changeLabel: '전일 대비',
     cartable: Boolean(product.series?.week?.forecast?.length),

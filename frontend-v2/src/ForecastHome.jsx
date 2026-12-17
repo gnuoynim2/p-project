@@ -17,7 +17,6 @@ const PERIODS = [
 export default function ForecastHome({ dashboard, initialItemId, missingName = null }) {
   const categories = useMemo(() => buildCategories(dashboard.products), [dashboard]);
   const productCount = categories.reduce((sum, group) => sum + group.items.length, 0);
-  const ctx = useMemo(() => labelContext(dashboard.asOf), [dashboard.asOf]);
   const opening = categories.find(group => group.items.some(item => item.id === initialItemId));
   const [categoryId, setCategoryId] = useState(opening?.id ?? categories[0].id);
   const [picked, setPicked] = useState(opening ? { [opening.id]: initialItemId } : {}); // last item chosen per category
@@ -27,6 +26,18 @@ export default function ForecastHome({ dashboard, initialItemId, missingName = n
   const category = categories.find(group => group.id === categoryId) ?? categories[0];
   const product = category.items.find(item => item.id === picked[category.id]) ?? category.items[0];
   const { history, forecast } = product.series[period] ?? product.series.day;
+
+  const actualDate =
+    product.actualDate ?? history.at(-1)?.date ?? dashboard.asOf;
+
+  const forecastBaseDate =
+    forecast[0]?.baseDate ?? actualDate;
+
+  const ctx = labelContext(
+    actualDate,
+    undefined,
+    forecastBaseDate
+  );
   const selected = Math.min(index, forecast.length - 1);
   const point = forecast[selected];
   const answer = compare(point.price, product.price);
@@ -56,11 +67,16 @@ export default function ForecastHome({ dashboard, initialItemId, missingName = n
       <DragRow className="fh-items" role="group" aria-label={`${category.name} 품목`} activeKey={product.id}>
         {category.items.map(item => {
           const daily = dailyChange(item.change);
+          const itemCtx = labelContext(
+            item.actualDate
+              ?? item.series.day.history.at(-1)?.date
+              ?? dashboard.asOf
+          );
           return (
             <button key={item.id} type="button" className="fh-item" aria-pressed={item.id === product.id}
               onClick={() => { setPicked(prev => ({ ...prev, [category.id]: item.id })); setIndex(0); }}>
               <span className="fh-item-name"><span>{item.name}</span></span>
-              <span className="fh-item-price">{ctx.baseWord} {won(item.price)}</span>
+              <span className="fh-item-price">{itemCtx.baseWord} {won(item.price)}</span>
               <span className={`fh-item-change fh-${daily.direction}`}>전일 대비 {daily.text}</span>
             </button>
           );
@@ -118,6 +134,8 @@ export default function ForecastHome({ dashboard, initialItemId, missingName = n
       </section>
 
       <div className="fh-notes">
+        <p>실제 가격 기준일: {dayName(actualDate)}</p>
+        <p>AI 예측 기준일: {dayName(forecastBaseDate)}</p>
         <p>가격은 도매가를 1kg으로 환산한 값이에요.</p>
         <p>주별 값도 평균이 아니라 그 날짜 하루의 가격이에요.</p>
         <p>예측 범위는 모델이 예상한 가격의 폭이고, 실제 가격은 이 범위를 벗어날 수 있어요.</p>

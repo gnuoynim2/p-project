@@ -14,13 +14,18 @@ export function localToday(now = new Date()) {
 
 // Wholesale markets close on Sundays and holidays, so the data's base date (asOf)
 // is not always today. When it isn't, comparisons name the base date instead.
-export function labelContext(asOf, today = localToday()) {
+export function labelContext(
+  asOf,
+  today = localToday(),
+  forecastBaseDate = asOf
+) {
   const d = parse(asOf);
   const live = asOf === today;
   return {
     asOf,
     today,
     live,
+    forecastBaseDate,
     baseWord: live ? '오늘' : `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`,
     baseShort: live ? '오늘' : `${d.getUTCMonth() + 1}.${d.getUTCDate()}`,
   };
@@ -45,8 +50,11 @@ export function relativeName(period, iso, ctx) {
     if (days === 2) return '모레';
     return days > 0 ? `${days}일 뒤` : `${-days}일 전`;
   }
-  const name = horizonName(d, parse(ctx.asOf));
-  return ctx.live ? name : `${ctx.baseShort} 기준 ${name}`;
+  const base = ctx.forecastBaseDate ?? ctx.asOf;
+  const name = horizonName(d, parse(base));
+  return base === ctx.today
+    ? name
+    : `${axisName(base)} 기준 ${name}`;
 }
 
 // How far a weekly point is from the base date: 1주 뒤, else days.

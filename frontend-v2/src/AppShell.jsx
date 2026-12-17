@@ -58,7 +58,7 @@ export default function AppShell({ route, hash, asOf, demo, catalog, children })
           {asOf && (
             <p className="fh-asof">
               {demo && <span className="fh-demo">예시 데이터</span>}
-              <time dateTime={asOf}>{dayName(asOf)} 도매가 기준</time>
+              <time dateTime={asOf}>최근 조사일 {dayName(asOf)}</time>
             </p>
           )}
         </div>
