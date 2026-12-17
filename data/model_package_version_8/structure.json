@@ -1,0 +1,1062 @@
+{
+ "kg": {
+  "가지|가지": 5.0,
+  "감귤|감귤": 10.0,
+  "감귤|노지": 5.0,
+  "감귤|시설": 3.0,
+  "감자|대지마": 20.0,
+  "감자|수미(노지)": 20.0,
+  "감자|수미(시설)": 20.0,
+  "건고추|양건(~23.5)": 30.0,
+  "건고추|화건": 30.0,
+  "고구마|밤": 10.0,
+  "깐마늘(국산)|깐마늘(국산)": 20.0,
+  "깐마늘(국산)|깐마늘(남도)": 20.0,
+  "깐마늘(국산)|깐마늘(대서)": 20.0,
+  "깐마늘(수입)|깐마늘(수입)": 1.0,
+  "깻잎|깻잎": 2.0,
+  "녹두|국산": 40.0,
+  "녹두|수입": 40.0,
+  "녹두|중국": 40.0,
+  "녹두|페루": 40.0,
+  "느타리버섯|느타리버섯": 2.0,
+  "느타리버섯|애느타리버섯": 2.0,
+  "단감|부유": 10.0,
+  "당근|무세척(국산)": 20.0,
+  "당근|세척(수입)": 10.0,
+  "들깨|국산": 22.5,
+  "들깨|수입": 45.0,
+  "딸기|설향": 2.0,
+  "땅콩|국산": 30.0,
+  "레몬|수입": 17.0,
+  "망고|수입": 5.0,
+  "메밀|메밀(수입)": 1.0,
+  "멜론|멜론": 8.0,
+  "무|제철": 20.0,
+  "미나리|미나리": 8.0,
+  "바나나|수입": 13.0,
+  "방울토마토|대추방울토마토": 3.0,
+  "방울토마토|방울토마토": 5.0,
+  "배|신고": 15.0,
+  "배|원황": 15.0,
+  "배추|제철": 10.0,
+  "보리쌀|찰보리": 20.0,
+  "복숭아|백도": 4.0,
+  "부추|부추": 4.0,
+  "붉은고추|붉은고추": 10.0,
+  "브로콜리|브로콜리(국산)": 8.0,
+  "사과|시나노골드": 10.0,
+  "사과|쓰가루(아오리)": 10.0,
+  "사과|홍로": 10.0,
+  "사과|후지": 10.0,
+  "상추|적": 4.0,
+  "상추|청": 4.0,
+  "새송이버섯|새송이버섯": 2.0,
+  "생강|국산": 10.0,
+  "생강|수입": 10.0,
+  "수박|수박": null,
+  "시금치|시금치": 4.0,
+  "쌀|20kg": 20.0,
+  "쌀|20kg(햅쌀)": 20.0,
+  "알배기배추|알배기배추": 8.0,
+  "양배추|양배추": 8.0,
+  "양파|수입": 20.0,
+  "양파|양파": 15.0,
+  "얼갈이배추|얼갈이배추": 4.0,
+  "열무|열무": 4.0,
+  "오렌지|네이블 EU": 18.0,
+  "오렌지|네이블 미국": 17.0,
+  "오렌지|네이블 호주": 18.0,
+  "오렌지|발렌시아 미국": 18.0,
+  "오이|가시계통": 10.0,
+  "오이|다다기계통": null,
+  "오이|취청": null,
+  "참깨|백색(국산)": 30.0,
+  "참깨|인도": 30.0,
+  "참깨|중국": 30.0,
+  "참다래|국산": 10.0,
+  "참다래|그린 뉴질랜드": 10.0,
+  "참외|참외": 10.0,
+  "찹쌀|일반계": 40.0,
+  "체리|수입": 5.0,
+  "콩|흰 콩(국산)": 40.0,
+  "콩|흰 콩(수입)": 35.0,
+  "키위|골드": 5.7,
+  "토마토|토마토": 5.0,
+  "파|대파": 1.0,
+  "파|쪽파": 1.0,
+  "파인애플|수입": 12.0,
+  "파프리카|파프리카": 5.0,
+  "팥|붉은 팥(국산)": 40.0,
+  "팥|붉은 팥(수입)": 40.0,
+  "팽이버섯|팽이버섯": 5.0,
+  "포도|MBA": 5.0,
+  "포도|거봉": 2.0,
+  "포도|레드글로브 칠레(~23.5)": 8.0,
+  "포도|레드글로브 페루(~23.5)": 8.0,
+  "포도|샤인머스켓": 2.0,
+  "포도|수입": 8.0,
+  "포도|캠벨얼리": 3.0,
+  "포도|톰슨 미국(~23.5)": 8.0,
+  "포도|톰슨 호주(~23.5)": 8.0,
+  "풋고추|꽈리고추": 4.0,
+  "풋고추|오이맛고추": 10.0,
+  "풋고추|청양고추": 10.0,
+  "풋고추|풋고추(녹광 등)": 10.0,
+  "피마늘|난지": 10.0,
+  "피마늘|난지(남도)": 10.0,
+  "피마늘|난지(대서)": 10.0,
+  "피마늘|난지1접": null,
+  "피마늘|한지": 10.0,
+  "피마늘|한지1접": null,
+  "피망|청": 10.0,
+  "현미|찰현미": 20.0,
+  "호박|애호박": null,
+  "호박|쥬키니": 10.0
+ },
+ "item_map": [
+  {
+   "item_name": "감귤",
+   "series": "감귤",
+   "category": "과일류",
+   "mcls": "감귤",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "감귤",
+   "series": "노지",
+   "category": "과일류",
+   "mcls": "감귤",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "감귤",
+   "series": "시설",
+   "category": "과일류",
+   "mcls": "감귤",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "단감",
+   "series": "부유",
+   "category": "과일류",
+   "mcls": "단감",
+   "scls_keywords": "부유",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "레몬",
+   "series": "수입",
+   "category": "과일류",
+   "mcls": "레몬",
+   "scls_keywords": "수입",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "망고",
+   "series": "수입",
+   "category": "과일류",
+   "mcls": "망고",
+   "scls_keywords": "수입",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "바나나",
+   "series": "수입",
+   "category": "과일류",
+   "mcls": "바나나",
+   "scls_keywords": "수입",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "배",
+   "series": "신고",
+   "category": "과일류",
+   "mcls": "배",
+   "scls_keywords": "신고",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "배",
+   "series": "원황",
+   "category": "과일류",
+   "mcls": "배",
+   "scls_keywords": "원황",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "복숭아",
+   "series": "백도",
+   "category": "과일류",
+   "mcls": "복숭아",
+   "scls_keywords": "백도",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "사과",
+   "series": "시나노골드",
+   "category": "과일류",
+   "mcls": "사과",
+   "scls_keywords": "시나노골드",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "사과",
+   "series": "쓰가루(아오리)",
+   "category": "과일류",
+   "mcls": "사과",
+   "scls_keywords": "쓰가루|아오리",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "사과",
+   "series": "홍로",
+   "category": "과일류",
+   "mcls": "사과",
+   "scls_keywords": "홍로",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "사과",
+   "series": "후지",
+   "category": "과일류",
+   "mcls": "사과",
+   "scls_keywords": "후지",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "오렌지",
+   "series": "네이블 EU",
+   "category": "과일류",
+   "mcls": "오렌지",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "오렌지",
+   "series": "네이블 미국",
+   "category": "과일류",
+   "mcls": "오렌지",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "오렌지",
+   "series": "네이블 호주",
+   "category": "과일류",
+   "mcls": "오렌지",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "오렌지",
+   "series": "발렌시아 미국",
+   "category": "과일류",
+   "mcls": "오렌지",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "참다래",
+   "series": "국산",
+   "category": "과일류",
+   "mcls": "참다래(키위)",
+   "scls_keywords": "",
+   "how": "수동 이름"
+  },
+  {
+   "item_name": "참다래",
+   "series": "그린 뉴질랜드",
+   "category": "과일류",
+   "mcls": "참다래(키위)",
+   "scls_keywords": "",
+   "how": "수동 이름"
+  },
+  {
+   "item_name": "체리",
+   "series": "수입",
+   "category": "과일류",
+   "mcls": "체리",
+   "scls_keywords": "수입",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "키위",
+   "series": "골드",
+   "category": "과일류",
+   "mcls": "참다래(키위)",
+   "scls_keywords": "골드",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "파인애플",
+   "series": "수입",
+   "category": "과일류",
+   "mcls": "파인애플",
+   "scls_keywords": "수입",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "포도",
+   "series": "MBA",
+   "category": "과일류",
+   "mcls": "포도",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "포도",
+   "series": "거봉",
+   "category": "과일류",
+   "mcls": "포도",
+   "scls_keywords": "거봉",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "포도",
+   "series": "레드글로브 칠레(~23.5)",
+   "category": "과일류",
+   "mcls": "포도",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "포도",
+   "series": "레드글로브 페루(~23.5)",
+   "category": "과일류",
+   "mcls": "포도",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "포도",
+   "series": "샤인머스켓",
+   "category": "과일류",
+   "mcls": "포도",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "포도",
+   "series": "수입",
+   "category": "과일류",
+   "mcls": "포도",
+   "scls_keywords": "수입",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "포도",
+   "series": "캠벨얼리",
+   "category": "과일류",
+   "mcls": "포도",
+   "scls_keywords": "캠벨얼리",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "포도",
+   "series": "톰슨 미국(~23.5)",
+   "category": "과일류",
+   "mcls": "포도",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "포도",
+   "series": "톰슨 호주(~23.5)",
+   "category": "과일류",
+   "mcls": "포도",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "감자",
+   "series": "대지마",
+   "category": "식량작물",
+   "mcls": "감자",
+   "scls_keywords": "대지",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "감자",
+   "series": "수미(노지)",
+   "category": "식량작물",
+   "mcls": "감자",
+   "scls_keywords": "수미",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "감자",
+   "series": "수미(시설)",
+   "category": "식량작물",
+   "mcls": "감자",
+   "scls_keywords": "수미",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "고구마",
+   "series": "밤",
+   "category": "식량작물",
+   "mcls": "고구마",
+   "scls_keywords": "밤",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "녹두",
+   "series": "국산",
+   "category": "식량작물",
+   "mcls": "녹두",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "녹두",
+   "series": "수입",
+   "category": "식량작물",
+   "mcls": "녹두",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "녹두",
+   "series": "중국",
+   "category": "식량작물",
+   "mcls": "녹두",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "녹두",
+   "series": "페루",
+   "category": "식량작물",
+   "mcls": "녹두",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "메밀",
+   "series": "메밀(수입)",
+   "category": "식량작물",
+   "mcls": "메밀",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "보리쌀",
+   "series": "찰보리",
+   "category": "식량작물",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "쌀",
+   "series": "20kg",
+   "category": "식량작물",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "쌀",
+   "series": "20kg(햅쌀)",
+   "category": "식량작물",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "찹쌀",
+   "series": "일반계",
+   "category": "식량작물",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "콩",
+   "series": "흰 콩(국산)",
+   "category": "식량작물",
+   "mcls": "콩",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "콩",
+   "series": "흰 콩(수입)",
+   "category": "식량작물",
+   "mcls": "콩",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "팥",
+   "series": "붉은 팥(국산)",
+   "category": "식량작물",
+   "mcls": "팥",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "팥",
+   "series": "붉은 팥(수입)",
+   "category": "식량작물",
+   "mcls": "팥",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "현미",
+   "series": "찰현미",
+   "category": "식량작물",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "가지",
+   "series": "가지",
+   "category": "채소류",
+   "mcls": "가지",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "건고추",
+   "series": "양건(~23.5)",
+   "category": "채소류",
+   "mcls": "건고추",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "건고추",
+   "series": "화건",
+   "category": "채소류",
+   "mcls": "건고추",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "깐마늘(국산)",
+   "series": "깐마늘(국산)",
+   "category": "채소류",
+   "mcls": "마늘",
+   "scls_keywords": "난지|한지|마늘(일반)",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "깐마늘(국산)",
+   "series": "깐마늘(남도)",
+   "category": "채소류",
+   "mcls": "마늘",
+   "scls_keywords": "깐마늘",
+   "how": "수동 이름 + 소분류 자동"
+  },
+  {
+   "item_name": "깐마늘(국산)",
+   "series": "깐마늘(대서)",
+   "category": "채소류",
+   "mcls": "마늘",
+   "scls_keywords": "깐마늘",
+   "how": "수동 이름 + 소분류 자동"
+  },
+  {
+   "item_name": "깐마늘(수입)",
+   "series": "깐마늘(수입)",
+   "category": "채소류",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "깻잎",
+   "series": "깻잎",
+   "category": "채소류",
+   "mcls": "깻잎",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "당근",
+   "series": "무세척(국산)",
+   "category": "채소류",
+   "mcls": "당근",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "당근",
+   "series": "세척(수입)",
+   "category": "채소류",
+   "mcls": "당근",
+   "scls_keywords": "세척",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "딸기",
+   "series": "설향",
+   "category": "채소류",
+   "mcls": "딸기",
+   "scls_keywords": "설향",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "멜론",
+   "series": "멜론",
+   "category": "채소류",
+   "mcls": "멜론",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "무",
+   "series": "제철",
+   "category": "채소류",
+   "mcls": "무",
+   "scls_keywords": "가을|월동|봄무|고랭지|저장무|(빈칸)",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "미나리",
+   "series": "미나리",
+   "category": "채소류",
+   "mcls": "미나리",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "방울토마토",
+   "series": "대추방울토마토",
+   "category": "채소류",
+   "mcls": "방울토마토",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "방울토마토",
+   "series": "방울토마토",
+   "category": "채소류",
+   "mcls": "방울토마토",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "배추",
+   "series": "제철",
+   "category": "채소류",
+   "mcls": "배추",
+   "scls_keywords": "가을|월동|봄배추|고랭지|저장배추|(빈칸)",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "부추",
+   "series": "부추",
+   "category": "채소류",
+   "mcls": "부추",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "붉은고추",
+   "series": "붉은고추",
+   "category": "채소류",
+   "mcls": "홍고추",
+   "scls_keywords": "",
+   "how": "수동 이름"
+  },
+  {
+   "item_name": "브로콜리",
+   "series": "브로콜리(국산)",
+   "category": "채소류",
+   "mcls": "브로콜리(녹색꽃양배추)",
+   "scls_keywords": "",
+   "how": "수동 이름"
+  },
+  {
+   "item_name": "상추",
+   "series": "적",
+   "category": "채소류",
+   "mcls": "상추",
+   "scls_keywords": "적",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "상추",
+   "series": "청",
+   "category": "채소류",
+   "mcls": "상추",
+   "scls_keywords": "청",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "생강",
+   "series": "국산",
+   "category": "채소류",
+   "mcls": "생강",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "생강",
+   "series": "수입",
+   "category": "채소류",
+   "mcls": "생강",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "수박",
+   "series": "수박",
+   "category": "채소류",
+   "mcls": "수박",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "시금치",
+   "series": "시금치",
+   "category": "채소류",
+   "mcls": "시금치",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "알배기배추",
+   "series": "알배기배추",
+   "category": "채소류",
+   "mcls": "얼갈이배추",
+   "scls_keywords": "알배기",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "양배추",
+   "series": "양배추",
+   "category": "채소류",
+   "mcls": "양배추",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "양파",
+   "series": "수입",
+   "category": "채소류",
+   "mcls": "양파",
+   "scls_keywords": "수입",
+   "how": "이름 같음 + 소분류 자동"
+  },
+  {
+   "item_name": "양파",
+   "series": "양파",
+   "category": "채소류",
+   "mcls": "양파",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "얼갈이배추",
+   "series": "얼갈이배추",
+   "category": "채소류",
+   "mcls": "얼갈이배추",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "열무",
+   "series": "열무",
+   "category": "채소류",
+   "mcls": "열무",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "오이",
+   "series": "가시계통",
+   "category": "채소류",
+   "mcls": "오이",
+   "scls_keywords": "가시",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "오이",
+   "series": "다다기계통",
+   "category": "채소류",
+   "mcls": "오이",
+   "scls_keywords": "다다기",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "오이",
+   "series": "취청",
+   "category": "채소류",
+   "mcls": "오이",
+   "scls_keywords": "취청",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "참외",
+   "series": "참외",
+   "category": "채소류",
+   "mcls": "참외",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "토마토",
+   "series": "토마토",
+   "category": "채소류",
+   "mcls": "토마토",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "파",
+   "series": "대파",
+   "category": "채소류",
+   "mcls": "대파",
+   "scls_keywords": "",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "파",
+   "series": "쪽파",
+   "category": "채소류",
+   "mcls": "쪽파",
+   "scls_keywords": "",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "파프리카",
+   "series": "파프리카",
+   "category": "채소류",
+   "mcls": "파프리카",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "풋고추",
+   "series": "꽈리고추",
+   "category": "채소류",
+   "mcls": "꽈리고추",
+   "scls_keywords": "",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "풋고추",
+   "series": "오이맛고추",
+   "category": "채소류",
+   "mcls": "풋고추",
+   "scls_keywords": "오이고추",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "풋고추",
+   "series": "청양고추",
+   "category": "채소류",
+   "mcls": "풋고추",
+   "scls_keywords": "청양",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "풋고추",
+   "series": "풋고추(녹광 등)",
+   "category": "채소류",
+   "mcls": "풋고추",
+   "scls_keywords": "녹광|청초",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "피마늘",
+   "series": "난지",
+   "category": "채소류",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "피마늘",
+   "series": "난지(남도)",
+   "category": "채소류",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "피마늘",
+   "series": "난지(대서)",
+   "category": "채소류",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "피마늘",
+   "series": "난지1접",
+   "category": "채소류",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "피마늘",
+   "series": "한지",
+   "category": "채소류",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "피마늘",
+   "series": "한지1접",
+   "category": "채소류",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "피망",
+   "series": "청",
+   "category": "채소류",
+   "mcls": "피망(단고추)",
+   "scls_keywords": "청",
+   "how": "수동 이름 + 소분류 자동"
+  },
+  {
+   "item_name": "호박",
+   "series": "애호박",
+   "category": "채소류",
+   "mcls": "호박",
+   "scls_keywords": "애호박",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "호박",
+   "series": "쥬키니",
+   "category": "채소류",
+   "mcls": "호박",
+   "scls_keywords": "쥬키니",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "느타리버섯",
+   "series": "느타리버섯",
+   "category": "특용작물",
+   "mcls": "느타리버섯",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "느타리버섯",
+   "series": "애느타리버섯",
+   "category": "특용작물",
+   "mcls": "애느타리버섯",
+   "scls_keywords": "",
+   "how": "수동 규칙"
+  },
+  {
+   "item_name": "들깨",
+   "series": "국산",
+   "category": "특용작물",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "들깨",
+   "series": "수입",
+   "category": "특용작물",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "땅콩",
+   "series": "국산",
+   "category": "특용작물",
+   "mcls": "땅콩",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "새송이버섯",
+   "series": "새송이버섯",
+   "category": "특용작물",
+   "mcls": "새송이버섯",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  },
+  {
+   "item_name": "참깨",
+   "series": "백색(국산)",
+   "category": "특용작물",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "참깨",
+   "series": "인도",
+   "category": "특용작물",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "참깨",
+   "series": "중국",
+   "category": "특용작물",
+   "mcls": null,
+   "scls_keywords": "",
+   "how": "연결 안 됨"
+  },
+  {
+   "item_name": "팽이버섯",
+   "series": "팽이버섯",
+   "category": "특용작물",
+   "mcls": "팽이버섯",
+   "scls_keywords": "",
+   "how": "이름 같음"
+  }
+ ],
+ "pairs": {
+  "녹두|국산": "녹두|수입",
+  "녹두|중국": "녹두|수입",
+  "녹두|페루": "녹두|수입",
+  "녹두|수입": "녹두|국산",
+  "당근|무세척(국산)": "당근|세척(수입)",
+  "당근|세척(수입)": "당근|무세척(국산)",
+  "들깨|국산": "들깨|수입",
+  "들깨|수입": "들깨|국산",
+  "생강|국산": "생강|수입",
+  "생강|수입": "생강|국산",
+  "양파|양파": "양파|수입",
+  "양파|수입": "양파|양파",
+  "콩|흰 콩(국산)": "콩|흰 콩(수입)",
+  "콩|흰 콩(수입)": "콩|흰 콩(국산)",
+  "팥|붉은 팥(국산)": "팥|붉은 팥(수입)",
+  "팥|붉은 팥(수입)": "팥|붉은 팥(국산)",
+  "포도|MBA": "포도|수입",
+  "포도|거봉": "포도|수입",
+  "포도|레드글로브 칠레(~23.5)": "포도|수입",
+  "포도|레드글로브 페루(~23.5)": "포도|수입",
+  "포도|샤인머스켓": "포도|수입",
+  "포도|캠벨얼리": "포도|수입",
+  "포도|톰슨 미국(~23.5)": "포도|수입",
+  "포도|톰슨 호주(~23.5)": "포도|수입",
+  "포도|수입": "포도|샤인머스켓"
+ },
+ "excluded": [
+  "건고추|양건(~23.5)",
+  "건고추|화건",
+  "녹두|국산",
+  "녹두|수입",
+  "녹두|중국",
+  "녹두|페루",
+  "당근|세척(수입)",
+  "땅콩|국산",
+  "팥|붉은 팥(국산)",
+  "팥|붉은 팥(수입)"
+ ]
+}

@@ -1,0 +1,197 @@
+{
+  "project": "갈래말래 농산물 도매가 예측",
+  "model_version": "version_8",
+  "model": "LightGBM (기간별 점선 1 + 분위 범위 4, 총 50개 모델)",
+  "exported_at": "2026-12-09T02:59:23+09:00",
+  "source_results_folder": "results_wholesale_version_8",
+  "target": "KAMIS 도매가, kg당 환산 (환산 불가 6개 품목은 원래 단위)",
+  "n_series": 113,
+  "horizons_days": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    14,
+    21,
+    28
+  ],
+  "bands": [
+    80,
+    90
+  ],
+  "periods": {
+    "train": "2016-01 ~ 2023-12 (정답 날짜 기준)",
+    "valid": "2024-01-01 ~ 2024-12-31",
+    "test": "2025-01-01 ~ 2026-11-27"
+  },
+  "settings": {
+    "mid_objective": "regression_l1",
+    "features": 53,
+    "use_short": true,
+    "bias_fix": true,
+    "calib_by": "category",
+    "fallback": false
+  },
+  "bias_shift_pct": {
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "5": 0.0,
+    "6": -0.1,
+    "7": -0.1,
+    "14": -0.5,
+    "21": -0.5,
+    "28": -0.7
+  },
+  "test_summary_all": {
+    "1": {
+      "mape": 1.72,
+      "baseline_mape": 1.83,
+      "direction_hit": 72.6,
+      "coverage80": 81.5,
+      "coverage90": 91.2,
+      "width80": 6.0
+    },
+    "2": {
+      "mape": 2.79,
+      "baseline_mape": 3.08,
+      "direction_hit": 72.0,
+      "coverage80": 82.1,
+      "coverage90": 91.5,
+      "width80": 9.4
+    },
+    "3": {
+      "mape": 3.34,
+      "baseline_mape": 3.66,
+      "direction_hit": 71.3,
+      "coverage80": 82.0,
+      "coverage90": 90.9,
+      "width80": 10.8
+    },
+    "4": {
+      "mape": 3.89,
+      "baseline_mape": 4.18,
+      "direction_hit": 69.1,
+      "coverage80": 80.8,
+      "coverage90": 90.4,
+      "width80": 12.5
+    },
+    "5": {
+      "mape": 4.36,
+      "baseline_mape": 4.68,
+      "direction_hit": 68.4,
+      "coverage80": 81.0,
+      "coverage90": 90.4,
+      "width80": 13.7
+    },
+    "6": {
+      "mape": 5.07,
+      "baseline_mape": 5.51,
+      "direction_hit": 69.6,
+      "coverage80": 80.8,
+      "coverage90": 90.8,
+      "width80": 15.7
+    },
+    "7": {
+      "mape": 5.74,
+      "baseline_mape": 6.3,
+      "direction_hit": 70.0,
+      "coverage80": 81.0,
+      "coverage90": 90.3,
+      "width80": 17.9
+    },
+    "14": {
+      "mape": 8.48,
+      "baseline_mape": 9.92,
+      "direction_hit": 72.4,
+      "coverage80": 81.0,
+      "coverage90": 90.2,
+      "width80": 26.6
+    },
+    "21": {
+      "mape": 10.14,
+      "baseline_mape": 12.63,
+      "direction_hit": 74.3,
+      "coverage80": 82.5,
+      "coverage90": 91.2,
+      "width80": 34.2
+    },
+    "28": {
+      "mape": 11.44,
+      "baseline_mape": 14.98,
+      "direction_hit": 76.7,
+      "coverage80": 82.6,
+      "coverage90": 91.2,
+      "width80": 39.4
+    }
+  },
+  "files": {
+    "prediction_db.csv": {
+      "용도": "가격 예측 결과 (시험 기간 과거 예측)",
+      "열": {
+        "series_id": "시계열 ID (series_mapping.csv)",
+        "sid": "품목|품종",
+        "base_date": "예측 기준일",
+        "horizon_days": "며칠 뒤 (1~7, 14, 21, 28)",
+        "target_date": "예측 대상일",
+        "model": "모델 이름·버전",
+        "run_type": "BACKTEST = 과거 시험 기간 예측 / DAILY = 매일 예측 (추후)",
+        "pred_price": "예측 도매가 (price_unit)",
+        "pred_low80": "80% 범위 하한",
+        "pred_high80": "80% 범위 상한",
+        "pred_low90": "90% 범위 하한",
+        "pred_high90": "90% 범위 상한",
+        "actual_price": "대상일 실제 도매가 (같은 단위)",
+        "price_unit": "가격 단위 (보통 원/kg)"
+      },
+      "rows": 246993,
+      "sha256": "6207e6b9eb1bf709918539199262f55309e3b96e047413f87750839b01e0cb56"
+    },
+    "model_score_db.csv": {
+      "용도": "모델 성능 지표",
+      "열": {
+        "scope_type": "ALL(전체) / CATEGORY(부류) / ITEM(품목)",
+        "scope_id": "CATEGORY면 부류명, ITEM이면 series_id, ALL이면 빈칸",
+        "period": "평가 기간 (시험 2025~ 를 보고용으로 사용)",
+        "mape": "모델 평균 절대 오차율 (%)",
+        "baseline_mape": "기준선 ① 오늘 가격 그대로의 MAPE (%)",
+        "direction_hit": "3% 이상 움직인 경우 오르내림 적중률 (%)",
+        "coverage80": "80% 범위 적중률 (%)",
+        "coverage90": "90% 범위 적중률 (%)",
+        "range_width80": "80% 범위 폭, 오늘 가격 대비 % (ALL·CATEGORY만)",
+        "n": "평가한 예측 수"
+      },
+      "rows": 1048,
+      "sha256": "e51f1e719250c4c95d15ce7aba366da0df2573be957274e2d68967badf96a0a4"
+    },
+    "series_mapping.csv": {
+      "용도": "학습 당시 시계열 ID 매핑 (DB item 테이블의 id = series_id)",
+      "열": {
+        "series_id": "시계열 ID",
+        "sid": "품목|품종",
+        "wholesale_unit": "KAMIS 도매 단위",
+        "kg_per_unit": "도매 단위 1개의 kg (환산 불가 6개는 빈칸)",
+        "price_unit": "예측 가격 단위",
+        "kamis_item_code": "KAMIS 품목 코드",
+        "retail_series_id": "같은 품목의 소매 시계열 ID",
+        "has_katsale": "가락시장 정산정보 사용 여부"
+      },
+      "rows": 113,
+      "sha256": "2a01ce292a12fa0a943096142487f34dddabe70779501455899e5909ba50070b"
+    }
+  },
+  "interval_check": {
+    "rule": "pred_low80 ≤ pred_price ≤ pred_high80, pred_low90 ≤ pred_low80, pred_high80 ≤ pred_high90",
+    "violations": 0,
+    "fixed_on_export": 0
+  },
+  "notes": [
+    "prediction_db.csv 는 시험 기간(2025~)의 과거 예측(BACKTEST). 오늘 기준 예측은 predict_today.py 이후 DAILY 로 별도 제공",
+    "예측 가격과 actual_price 는 같은 단위(price_unit). 실제 가격 원 단위 = kg 가격 × kg_per_unit",
+    "decision(BUY/WAIT)과 예측 근거(SHAP)는 아직 포함하지 않음"
+  ]
+}

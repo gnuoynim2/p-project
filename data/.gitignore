@@ -1,12 +1,18 @@
 .env
 data/
 __pycache__/
+*.pyc
 
 # Data automation
-*.pyc
 /raw/
 /processed/
 /state/
 /logs/
 /backups/
 /preprocessing/data/
+
+# AI models and prediction results
+model_package_*/
+model_package_*.zip
+live_export/
+results_*/

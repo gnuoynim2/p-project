@@ -320,7 +320,9 @@ def main():
             def shifted(kind_key, by_cat):
                 q_all, _, qcat = qv[kind_key]
                 qq = cat_s.map({c: v[0] for c, v in qcat.items()}).astype(float) if by_cat else pd.Series(q_all, index=t.index)
-                return (lo - qq, hi + qq)
+                # 2026-12-09 수정: 보정값이 음수(범위를 좁힘)면 하한이 점선 위로, 상한이 점선 아래로 넘어갈 수 있음
+                # → 보정한 뒤에 다시 '하한 ≤ 점선 ≤ 상한'을 맞춤 (전에는 보정 전에만 맞춰서 1·2일 예측 일부가 뒤집힘)
+                return (np.minimum(lo - qq, mid), np.maximum(hi + qq, mid))
             by_cat = CALIB_BY == "category"
             rng[b] = {"raw": (lo, hi), "cal": shifted("full", by_cat), "cal_all": shifted("full", False),
                       "cal_h1": shifted("h1", by_cat), "cal_all_h1": shifted("h1", False)}
@@ -441,6 +443,14 @@ def main():
     vp[["price", "actual", "pred_model"]] = vp[["price", "actual", "pred_model"]].round(1)
     vp.to_csv(out / "predictions_valid.csv", index=False, encoding="utf-8-sig")
     pr = pd.concat(preds)
+    # 범위 검사: 하한 ≤ 점선 ≤ 상한, 90% 범위 ⊇ 80% 범위 (어기면 저장하지 않고 멈춤)
+    chk = pr.dropna(subset=["pred"])
+    bad = (chk["low80"] > chk["pred"]) | (chk["pred"] > chk["high80"])
+    if {"low90", "high90"} <= set(chk.columns):
+        bad |= (chk["low90"] > chk["low80"]) | (chk["high80"] > chk["high90"])
+    if bad.any():
+        raise SystemExit(f"범위 오류 {int(bad.sum())}행: 하한 ≤ 점선 ≤ 상한이 아닌 예측이 있습니다. 저장하지 않습니다.")
+    print("범위 검사 통과: 모든 예측에서 하한 ≤ 점선 ≤ 상한, 90% 범위가 80% 범위를 감쌈")
     num = pr.select_dtypes("float").columns
     pr[num] = pr[num].round(1)
     pr.to_csv(out / "predictions_test.csv", index=False, encoding="utf-8-sig")
