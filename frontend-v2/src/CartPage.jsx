@@ -213,7 +213,6 @@ export default function CartPage({ dashboard, catalog }) {
                           <>
                             <span className="ap-cell-main">{won(line.qty * point.price)}</span>
                             <span className="ap-cell-sub">1kg {won(point.price)}</span>
-                            <span className="ap-cell-sub">{dayName(point.date)}</span>
                           </>
                         ) : <span className="ap-cell-sub">예측 없음</span>}
                       </td>
@@ -232,7 +231,6 @@ export default function CartPage({ dashboard, catalog }) {
 
           <div className="fh-notes">
             <p>금액은 1kg당 도매가에 수량을 곱한 값이에요. 다음 주는 7일 뒤, 한 달 뒤는 28일 뒤 예측가로 계산해요.</p>
-            <p>실제 가격은 품목별 최신 조사 가격을 사용해요.</p>
             {totals.some(total => total.mixedDates) && (
               <p>품목별 가격 날짜가 달라 합계는 참고용으로 확인해 주세요.</p>
             )}

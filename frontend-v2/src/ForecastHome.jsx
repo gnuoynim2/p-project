@@ -134,8 +134,6 @@ export default function ForecastHome({ dashboard, initialItemId, missingName = n
       </section>
 
       <div className="fh-notes">
-        <p>실제 가격 기준일: {dayName(actualDate)}</p>
-        <p>AI 예측 기준일: {dayName(forecastBaseDate)}</p>
         <p>가격은 도매가를 1kg으로 환산한 값이에요.</p>
         <p>주별 값도 평균이 아니라 그 날짜 하루의 가격이에요.</p>
         <p>예측 범위는 모델이 예상한 가격의 폭이고, 실제 가격은 이 범위를 벗어날 수 있어요.</p>
