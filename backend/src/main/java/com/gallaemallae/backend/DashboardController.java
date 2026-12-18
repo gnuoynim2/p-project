@@ -86,15 +86,34 @@ public class DashboardController {
                 SELECT date, price,
                        substring(lower(replace(unit, ' ', '')),
                                  '^([0-9]+(?:[.][0-9]+)?)kg(?:[(].*[)])?$')::numeric AS kg
-                FROM public.price_daily
-                WHERE series_id = ? AND price > 0
+                FROM (
+                    SELECT date, price, unit
+                    FROM public.price_daily
+                    WHERE series_id = ?
+
+                    UNION ALL
+
+                    SELECT t.date, t.price, t.unit
+                    FROM public.price_today t
+                    WHERE t.series_id = ?
+                      AND t.date <= (
+                          CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul'
+                      )::date
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM public.price_daily d
+                          WHERE d.series_id = t.series_id
+                            AND d.date = t.date
+                      )
+                ) combined
+                WHERE price > 0
             ) observed
             WHERE kg > 0
             ORDER BY date DESC
             LIMIT 200
             """, (row, index) -> new PricePoint(
                 row.getObject("date", LocalDate.class), row.getBigDecimal("price")),
-            commodity.seriesId());
+            commodity.seriesId(), commodity.seriesId());
         Collections.reverse(history);
         if (history.size() < 2) {
             return null;

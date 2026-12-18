@@ -92,7 +92,6 @@ export default function CartPage({ dashboard, catalog }) {
   const { cart } = useLists();
   const current = useSession();
   const sync = useSyncState();
-  const ctx = labelContext(dashboard.asOf);
   const products = new Map(dashboard.products.map(product => [product.id, product]));
   const entries = new Map(catalog.map(entry => [entry.id, entry]));
 
@@ -101,7 +100,14 @@ export default function CartPage({ dashboard, catalog }) {
     const entry = entries.get(line.id);
     const prices = HORIZONS.map(horizon => {
       if (!product) return null;
-      if (horizon.days === 0) return { price: product.price, low: product.price, high: product.price, date: dashboard.asOf };
+      if (horizon.days === 0) return {
+        price: product.price,
+        low: product.price,
+        high: product.price,
+        date: product.actualDate
+          ?? product.series?.day?.history?.at(-1)?.date
+          ?? dashboard.asOf
+      };
       return pointNear(product, dashboard.asOf, horizon.days, horizon.tolerance);
     });
     // An item the app no longer lists (축산·수산 put in the cart before they were dropped).
@@ -111,7 +117,18 @@ export default function CartPage({ dashboard, catalog }) {
   const counted = lines.filter(line => line.prices.every(Boolean));
   const totals = HORIZONS.map((horizon, i) => {
     const sum = key => counted.reduce((total, line) => total + Math.round(line.qty * line.prices[i][key]), 0);
-    return { ...horizon, amount: sum('price'), low: sum('low'), high: sum('high'), date: counted[0]?.prices[i].date ?? null };
+    const dates = [...new Set(
+      counted.map(line => line.prices[i].date)
+    )].sort();
+
+    return {
+      ...horizon,
+      amount: sum('price'),
+      low: sum('low'),
+      high: sum('high'),
+      date: dates[0] ?? null,
+      mixedDates: dates.length > 1
+    };
   });
   const best = counted.length ? totals.reduce((min, total, i) => (total.amount < totals[min].amount ? i : min), 0) : -1;
   const kilograms = lines.reduce((total, line) => total + line.qty, 0);
@@ -152,7 +169,11 @@ export default function CartPage({ dashboard, catalog }) {
                       {i === best && <span className="ap-best">{i === 0 ? '가장 싸요' : '예측상 가장 싸요'}</span>}
                     </p>
                     <p className="ap-total-when">
-                      {i === 0 ? `${ctx.live ? '오늘, ' : ''}${dayName(dashboard.asOf)} 도매가` : `${dayName(total.date)} 예측가`}
+                      {total.mixedDates
+                        ? (i === 0 ? '품목별 최신 도매가' : '품목별 인접 날짜 예측가')
+                        : i === 0
+                          ? `${labelContext(total.date).baseWord} 도매가`
+                          : `${dayName(total.date)} 예측가`}
                     </p>
                     <p className="ap-total-amount"><span className="ap-mark">{won(total.amount)}</span></p>
                     {diff && (
@@ -210,6 +231,9 @@ export default function CartPage({ dashboard, catalog }) {
 
           <div className="fh-notes">
             <p>금액은 1kg당 도매가에 수량을 곱한 값이에요. 다음 주는 7일 뒤, 한 달 뒤는 28일 뒤 예측가로 계산해요.</p>
+            {totals.some(total => total.mixedDates) && (
+              <p>품목별 가격 날짜가 달라 합계는 참고용으로 확인해 주세요.</p>
+            )}
             <p>예측 금액은 참고용이에요. 실제 금액은 범위를 벗어날 수도 있어요.</p>
             {lines.length > counted.length && (
               <p>가격이나 예측이 없는 {lines.length - counted.length}개 품목은 합계에서 뺐어요.</p>

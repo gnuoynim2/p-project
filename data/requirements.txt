@@ -3,3 +3,6 @@ numpy
 lightgbm>=4.0
 scikit-learn
 matplotlib
+requests
+python-dotenv
+psycopg[binary]

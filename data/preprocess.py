@@ -265,6 +265,8 @@ def p_weather():
                           "sumSsHr": "sunshine_hr", "ddMes": "snow_cm", "avgRhm": "humidity", "maxWs": "wind_max",
                           "frost": "frost_share", "cold": "cold_share", "heat": "heat_share", "heavy": "heavy_rain_share"})
     log("    *_share = 그 묶음 관측소 중 서리(최저 0℃ 이하)·한파(-10℃ 이하)·폭염(33℃ 이상)·호우(80mm 이상)인 곳의 비율")
+    g = g.sort_values(["region_group", "date"]).reset_index(drop=True)  # 결측 보정(12/17)
+    _num = [c for c in g.columns if c not in ("region_group", "date")]; g[_num] = g.groupby("region_group")[_num].ffill()
     save(g, "weather_daily.csv")
 
 
