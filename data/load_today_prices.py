@@ -330,8 +330,8 @@ def load_today(result, today, dry_run=False):
             )
 
             if unmatched:
-                logging.error(
-                    "매핑 실패 목록: %s", unmatched
+                logging.warning(
+                    "미등록 시계열 제외: %s", unmatched
                 )
 
             if unit_mismatch:
@@ -340,11 +340,14 @@ def load_today(result, today, dry_run=False):
                     unit_mismatch
                 )
 
-            if unmatched or unit_mismatch:
+            if unit_mismatch:
                 raise RuntimeError("시계열 매핑 검증 실패")
 
-            if len(records) != len(result):
+            if len(records) + len(unmatched) != len(result):
                 raise RuntimeError("적재 건수 불일치")
+
+            if not records:
+                raise RuntimeError("적재 가능한 시계열 없음")
 
             if dry_run:
                 conn.rollback()
@@ -375,7 +378,14 @@ def load_today(result, today, dry_run=False):
     logging.info("신규 및 변경 행: %d개", changed)
     logging.info("변경 없는 행: %d개", len(records) - changed)
     logging.info("당일 DB 저장 행: %d개", total)
-    logging.info("당일 가격 DB 적재 완료")
+    if unmatched:
+        logging.warning(
+            "당일 가격 부분 적재 완료: %d/%d개",
+            len(records), len(result)
+        )
+    else:
+        logging.info("당일 가격 DB 적재 완료")
+
     return len(records)
 
 
@@ -424,6 +434,7 @@ def main():
     if (
         set(valid["category"]) == expected
         and set(result["category"]) == expected
+        and loaded == len(result)
         and datetime.now(KST).date().isoformat() == today
     ):
         done = TODAY_DIR / f"{today}.done"
